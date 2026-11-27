@@ -3,8 +3,14 @@
 Carbon-aware scheduling policies.
 
 All policies are timeline-aware: they accept a shared `timeline` list
-(one boolean per hour) that tracks whether each hour is already occupied,
-and they return (start_time, emissions, deadline_miss).
+(one int per hour) holding the number of FREE cores in that hour, and
+they return (start_time, emissions, deadline_miss). Each job occupies one
+core for every hour of its runtime. Build a fresh timeline with
+`make_timeline(hours, cores)`.
+
+Tracking only per-hour counts is enough: jobs are single-core and
+non-preemptive intervals, so if no hour exceeds `cores`, the jobs can
+always be assigned to fixed cores (interval-graph colouring).
 
 A policy that cannot find any feasible window returns
 (None, None, True) to signal a deadline miss explicitly.
@@ -27,18 +33,28 @@ def calculate_emissions(job, start_time, carbon_intensity):
     )
 
 
+def make_timeline(hours, cores=1):
+    if cores < 1:
+        raise ValueError("cores must be >= 1")
+    return [cores] * hours
+
+
 def _window_free(timeline, start, runtime):
-    return all(not timeline[h] for h in range(start, start + runtime))
+    """True if every hour in [start, start + runtime) has a free core."""
+    end = start + runtime
+    return end <= len(timeline) and all(timeline[h] > 0 for h in range(start, end))
 
 
 def _mark_busy(timeline, start, runtime):
     for h in range(start, start + runtime):
-        timeline[h] = True
+        if timeline[h] <= 0:
+            raise RuntimeError(f"hour {h} has no free core")
+        timeline[h] -= 1
 
 
 def _first_free_hour(timeline, arrival):
     h = arrival
-    while h < len(timeline) and timeline[h]:
+    while h < len(timeline) and timeline[h] <= 0:
         h += 1
     return h
 
@@ -55,9 +71,9 @@ def _feasible_starts(job, timeline):
 
 
 def fifo_schedule(job, carbon_intensity, timeline):
-    """Run as soon as the machine is free (baseline)."""
-    start = _first_free_hour(timeline, job["arrival"])
-    if start + job["runtime"] > job["deadline"]:
+    """Run as soon as a core is free for the whole runtime (baseline)."""
+    start = next(_feasible_starts(job, timeline), None)
+    if start is None:
         return None, None, True
     _mark_busy(timeline, start, job["runtime"])
     return start, calculate_emissions(job, start, carbon_intensity), False

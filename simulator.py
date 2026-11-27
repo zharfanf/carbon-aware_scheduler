@@ -7,6 +7,7 @@ from scheduler import (
     fifo_schedule,
     threshold_schedule,
     carbon_min_schedule,
+    make_timeline,
 )
 
 
@@ -55,6 +56,8 @@ def parse_args():
     p = argparse.ArgumentParser(description="Carbon-aware scheduling simulator")
     p.add_argument("num_jobs", type=int, help="number of jobs to generate")
     p.add_argument("--seed", type=int, default=42, help="job generator seed")
+    p.add_argument("--cores", type=int, default=1,
+                   help="parallel cores available each hour (default 1)")
     p.add_argument("--carbon", metavar="CSV",
                    help="hourly carbon CSV, e.g. data/uk_2024_hourly.csv "
                         "(default: built-in synthetic curve)")
@@ -72,6 +75,8 @@ def parse_args():
         p.error("--day is required with --carbon")
     if args.day and not args.carbon:
         p.error("--day needs --carbon")
+    if args.cores < 1:
+        p.error("--cores must be >= 1")
     return args
 
 
@@ -100,8 +105,8 @@ def record_result(results, job, policy, start_time, emissions, deadline_miss):
 
 
 def run_policy(results, policy_name, policy_fn, jobs, carbon_intensity,
-               threshold):
-    timeline = [False] * len(carbon_intensity)
+               threshold, cores):
+    timeline = make_timeline(len(carbon_intensity), cores)
     for job in jobs:
         if policy_fn is threshold_schedule:
             start, em, miss = policy_fn(
@@ -166,13 +171,14 @@ def main():
           f"mean {sum(carbon_intensity) / 24:.1f} gCO2/kWh")
     print(f"Threshold: {threshold:g} gCO2/kWh ({how})")
     print(f"Jobs:      {args.num_jobs} (seed {args.seed})")
+    print(f"Cores:     {args.cores}")
 
     jobs = generate_jobs(args.num_jobs, seed=args.seed)
 
     results = []
-    run_policy(results, "FIFO", fifo_schedule, jobs, carbon_intensity, threshold)
-    run_policy(results, "Threshold", threshold_schedule, jobs, carbon_intensity, threshold)
-    run_policy(results, "Carbon-Min", carbon_min_schedule, jobs, carbon_intensity, threshold)
+    run_policy(results, "FIFO", fifo_schedule, jobs, carbon_intensity, threshold, args.cores)
+    run_policy(results, "Threshold", threshold_schedule, jobs, carbon_intensity, threshold, args.cores)
+    run_policy(results, "Carbon-Min", carbon_min_schedule, jobs, carbon_intensity, threshold, args.cores)
 
     with open(args.out, "w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=FIELDNAMES)

@@ -17,6 +17,7 @@ Downloads NESO's official [Historic GB Generation Mix](https://www.neso.energy/d
 ``python simulator.py 20 --carbon data/uk_2024_hourly.csv --day 2024-06-01``
 
 Options:
+- `--cores N`: parallel cores available each hour; each job uses one core (default 1)
 - `--seed N`: job generator seed (default 42)
 - `--threshold X`: Threshold policy cutoff in gCO2/kWh
 - `--threshold-pct P`: cutoff as the P-th percentile of the day's carbon (default 30 with real data)
