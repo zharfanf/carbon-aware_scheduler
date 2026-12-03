@@ -13,7 +13,8 @@ non-preemptive intervals, so if no hour exceeds `cores`, the jobs can
 always be assigned to fixed cores (interval-graph colouring).
 
 A policy that cannot find any feasible window returns
-(None, None, True) to signal a deadline miss explicitly.
+(None, None, True) to signal a deadline miss explicitly. The caller then
+runs the job late with `late_schedule`, so every policy does the same work.
 """
 
 
@@ -109,3 +110,16 @@ def carbon_min_schedule(job, carbon_intensity, timeline):
     )
     _mark_busy(timeline, best, job["runtime"])
     return best, calculate_emissions(job, best, carbon_intensity), False
+
+
+def late_schedule(job, carbon_intensity, timeline):
+    """Run a job that missed its deadline in the first free window.
+
+    Call this only after all on-time jobs are placed, so that late jobs use
+    leftover capacity. Returns (start_time, emissions, True).
+    """
+    for start in range(job["arrival"], len(timeline) - job["runtime"] + 1):
+        if _window_free(timeline, start, job["runtime"]):
+            _mark_busy(timeline, start, job["runtime"])
+            return start, calculate_emissions(job, start, carbon_intensity), True
+    raise RuntimeError(f"no room for late job {job['id']}; extend the carbon trace")
