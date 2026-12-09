@@ -1,0 +1,7 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd
+spatial,Europe,Europe,0,,home,5,5.792,0.102,1.973,0.063,8.171,0.04
+spatial,Europe,Europe,0,,space,5,23.938,0.117,0.432,0.045,0.1,0.003
+spatial,Europe,Europe,0,,both,5,38.125,0.142,1.43,0.048,9.455,0.047
+spatial,All four,All four,1,,home,5,7.536,0.077,2.36,0.063,8.365,0.038
+spatial,All four,All four,1,,space,5,23.531,0.094,0.359,0.027,0.07,0.002
+spatial,All four,All four,1,,both,5,35.208,0.122,1.659,0.021,9.721,0.037

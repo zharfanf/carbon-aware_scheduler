@@ -146,3 +146,102 @@ def late_schedule(job, carbon_intensity, timeline):
             _mark_busy(timeline, start, job["runtime"])
             return start, calculate_emissions(job, start, carbon_intensity), True
     raise RuntimeError(f"no room for late job {job['id']}; extend the carbon trace")
+
+
+# ------------------------------------------------------------ hour by hour
+
+def _plan_hour(t, waiting, forecast, timeline, reserve, urgent_slack):
+    """Plan every waiting job on the forecast issued at hour `t` and return
+    the jobs planned to start at `t`.
+
+    The plan is a scratch copy of the free cores from `t` on, so nothing is
+    booked: next hour, the jobs still waiting are planned again. Jobs that
+    can still meet their deadline are planned first, tightest latest start
+    first, each in its cleanest window (as Carbon-Min, leaving `reserve`
+    cores free unless the job is urgent or has no other window). Jobs that
+    can no longer finish on time start now if a core is left over.
+    """
+    on_time, late = [], []
+    for j in waiting:
+        (on_time if j["deadline"] - j["runtime"] >= t else late).append(j)
+    on_time.sort(key=lambda j: (j["deadline"] - j["runtime"], j["arrival"], j["id"]))
+    late.sort(key=lambda j: (j["deadline"], j["arrival"], j["id"]))
+
+    end = max([j["deadline"] for j in on_time] + [t + j["runtime"] for j in late])
+    end = min(end, len(timeline))
+    plan = timeline[t:end]
+    carbon = forecast[t:end]
+    cum = [0.0]
+    for v in carbon:
+        cum.append(cum[-1] + v)
+
+    def free(s, runtime, keep):
+        return s + runtime <= len(plan) and all(
+            plan[h] > keep for h in range(s, s + runtime))
+
+    def take(s, runtime):
+        for h in range(s, s + runtime):
+            plan[h] -= 1
+
+    now, leftover = [], []
+    for j in on_time:
+        r, latest = j["runtime"], j["deadline"] - j["runtime"] - t
+        keep = reserve if j["slack"] > urgent_slack else 0
+        best = None
+        for k in ((keep, 0) if keep else (0,)):
+            for s in range(latest + 1):
+                if free(s, r, k) and (best is None or cum[s + r] - cum[s] < best[0]):
+                    best = (cum[s + r] - cum[s], s)
+            if best:
+                break
+        if best is None:
+            leftover.append(j)          # no on-time window left
+            continue
+        take(best[1], r)
+        if best[1] == 0:
+            now.append(j)
+
+    for j in late + sorted(leftover, key=lambda j: (j["deadline"], j["id"])):
+        if free(0, j["runtime"], 0):
+            take(0, j["runtime"])
+            now.append(j)
+    return now
+
+
+def hourly_carbon_min(jobs, forecast_at, cores, hours, reserve=0,
+                      urgent_slack=1, drop_late=False):
+    """Carbon-Min re-planned every hour. Returns {job id: start hour}.
+
+    At each hour, all jobs that have arrived and not started are planned
+    again on the forecast issued that hour (`forecast_at(t)`, list-like),
+    and those planned for this hour start. Unlike the other policies, a
+    job's start is not fixed when it arrives, so later forecasts and later
+    arrivals can change it.
+
+    A job that can no longer meet its deadline runs as soon as a core is
+    free; with drop_late=True it is dropped instead (start None).
+    """
+    timeline = make_timeline(hours, cores)
+    order = sorted(jobs, key=lambda j: (j["arrival"], j["id"]))
+    starts, waiting = {}, []
+    i, t = 0, 0
+    while i < len(order) or waiting:
+        if not waiting:
+            t = max(t, order[i]["arrival"])      # skip idle hours
+        while i < len(order) and order[i]["arrival"] <= t:
+            waiting.append(order[i])
+            i += 1
+        if t >= hours:
+            raise RuntimeError("timeline too short for the hourly scheduler")
+        if drop_late:
+            for j in [j for j in waiting if j["deadline"] - j["runtime"] < t]:
+                starts[j["id"]] = None
+                waiting.remove(j)
+        if waiting:
+            for j in _plan_hour(t, waiting, forecast_at(t), timeline,
+                                reserve, urgent_slack):
+                _mark_busy(timeline, t, j["runtime"])
+                starts[j["id"]] = t
+                waiting.remove(j)
+        t += 1
+    return starts

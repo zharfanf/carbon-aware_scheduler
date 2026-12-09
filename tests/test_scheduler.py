@@ -7,6 +7,7 @@ from scheduler import (
     calculate_emissions,
     carbon_min_schedule,
     fifo_schedule,
+    hourly_carbon_min,
     late_schedule,
     make_timeline,
     threshold_schedule,
@@ -191,3 +192,63 @@ def test_random_workloads_never_overbook_a_core(seed):
                 used[h] += 1
         assert max(used) <= cores
         assert all(free == cores - u for free, u in zip(timeline, used))
+
+
+# --------------------------------------------------------------- hour by hour
+
+def view_of(carbon):
+    return lambda issued: carbon
+
+
+def test_hourly_waits_for_the_cleanest_hour():
+    carbon = [500, 400, 100, 300, 300, 300]
+    starts = hourly_carbon_min([job(arrival=0, slack=4)], view_of(carbon), 1, 6)
+    assert starts == {0: 2}
+
+
+def test_hourly_lets_an_urgent_arrival_displace_a_planned_job():
+    # A flexible job plans to start at the clean hour 2. An urgent job then
+    # arrives at hour 2 needing the only core. Because nothing was booked,
+    # the urgent job runs on time and the flexible one moves to hour 3.
+    carbon = [500, 500, 100, 200, 500, 500, 500]
+    flexible = job(arrival=0, slack=5, id=0)
+    urgent = job(arrival=2, slack=0, id=1)
+    starts = hourly_carbon_min([flexible, urgent], view_of(carbon), 1, 7)
+    assert starts == {0: 3, 1: 2}
+    # Booking at arrival instead makes the urgent job miss its deadline.
+    timeline = make_timeline(7, 1)
+    assert carbon_min_schedule(flexible, carbon, timeline)[0] == 2
+    assert carbon_min_schedule(urgent, carbon, timeline) == (None, None, True)
+
+
+def test_hourly_uses_newer_forecasts():
+    # At hour 0 the forecast says hour 3 is cleanest. From hour 1 on it says
+    # hour 1 is cleanest, so the job starts at hour 1, not hour 3.
+    def forecast_at(issued):
+        if issued == 0:
+            return [500, 400, 400, 50, 400, 400]
+        return [500, 100, 400, 400, 400, 400]
+    assert hourly_carbon_min([job(arrival=0, slack=4)], forecast_at, 1, 6) == {0: 1}
+
+
+def test_hourly_runs_late_jobs_and_can_drop_them():
+    jobs = [job(arrival=0, runtime=2, slack=0, id=0), job(arrival=0, runtime=2, slack=0, id=1)]
+    assert hourly_carbon_min(jobs, view_of([1] * 8), 1, 8) == {0: 0, 1: 2}
+    assert hourly_carbon_min(jobs, view_of([1] * 8), 1, 8, drop_late=True) == {0: 0, 1: None}
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_hourly_never_overbooks_and_meets_feasible_deadlines(seed):
+    rng = random.Random(seed)
+    cores = rng.randint(1, 4)
+    jobs = [job(arrival=rng.randint(0, 30), runtime=rng.randint(1, 3),
+                slack=rng.randint(0, 8), id=i) for i in range(40)]
+    hours = max(j["deadline"] for j in jobs) + sum(j["runtime"] for j in jobs)
+    carbon = [rng.randint(0, 500) for _ in range(hours)]
+    starts = hourly_carbon_min(jobs, view_of(carbon), cores, hours)
+    used = [0] * hours
+    for j in jobs:
+        assert starts[j["id"]] >= j["arrival"]
+        for h in range(starts[j["id"]], starts[j["id"]] + j["runtime"]):
+            used[h] += 1
+    assert max(used) <= cores
