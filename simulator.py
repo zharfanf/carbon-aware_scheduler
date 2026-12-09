@@ -32,6 +32,7 @@ from scheduler import (
     fifo_schedule,
     threshold_schedule,
     carbon_min_schedule,
+    hourly_carbon_min,
     late_schedule,
     make_timeline,
 )
@@ -61,7 +62,9 @@ POLICIES = {
     "FIFO": fifo_schedule,
     "Threshold": threshold_schedule,
     "Carbon-Min": carbon_min_schedule,
+    "Hourly": hourly_carbon_min,         # Carbon-Min, re-planned every hour
 }
+FORECASTS = ("persistence", "profile", "perfect", "noisy")
 TYPES = ["IoT", "Web", "Multimedia", "DataAnalytics", "ML"]
 
 # Times in the output are hours since local midnight of the first scored day.
@@ -129,8 +132,15 @@ class Forecast:
     from the forecast method:
       perfect      the actual values (no forecast error)
       persistence  the same hour on the most recent day already observed
+      profile      the average of that hour over the last 7 observed days,
+                   plus the latest hour's difference from its own average,
+                   which fades by 2% an hour (so it matters for the next
+                   hours and little a day later)
       noisy        actual values times (1 + Gaussian error)
     """
+
+    PROFILE_DAYS = 7
+    PROFILE_FADE = 0.98
 
     def __init__(self, actual, method, error=0.0, seed=0):
         self.actual = actual
@@ -138,12 +148,30 @@ class Forecast:
         if method == "noisy":
             rng = random.Random(f"forecast:{seed}")
             self.noisy = [max(0.0, v * (1 + rng.gauss(0, error))) for v in actual]
+        if method == "profile":
+            # profile[h]: mean of hour h and the same hour on the days before
+            # it (fewer days at the start of the trace).
+            k = self.PROFILE_DAYS
+            self.profile = [
+                sum(actual[h - 24 * i] for i in range(min(k, h // 24 + 1)))
+                / min(k, h // 24 + 1)
+                for h in range(len(actual))
+            ]
+
+    def _latest_observed(self, hour, issued):
+        """The same hour of day on the most recent day observed at `issued`."""
+        return hour - 24 * ((hour - issued) // 24 + 1)
 
     def value(self, hour, issued):
         if hour < issued or self.method == "perfect":
             return self.actual[hour]
         if self.method == "persistence":
-            return self.actual[hour - 24 * ((hour - issued) // 24 + 1)]
+            return self.actual[self._latest_observed(hour, issued)]
+        if self.method == "profile":
+            last = issued - 1
+            anomaly = self.actual[last] - self.profile[last] if last >= 0 else 0.0
+            return (self.profile[self._latest_observed(hour, issued)]
+                    + anomaly * self.PROFILE_FADE ** (hour - last))
         return self.noisy[hour]
 
     def at(self, issued):
@@ -178,7 +206,7 @@ class Config:
     days: int = 1                    # scored days
     warmup: int = 1                  # unscored days simulated first
     tz: str = None                   # None = from the carbon file name, else UTC
-    forecast: str = "persistence"    # persistence, perfect or noisy
+    forecast: str = "persistence"    # one of FORECASTS
     forecast_error: float = 0.1      # relative error for the noisy forecast
     slack: object = "tight"          # profile name or whole hours for all jobs
     seed: int = 42
@@ -188,6 +216,7 @@ class Config:
     threshold: float = None          # absolute Threshold cutoff, gCO2/kWh
     threshold_pct: float = None      # or a percentile of the next 24 h
     # Switches that bring back the naive evaluation, for comparison only:
+    policies: tuple = tuple(POLICIES)  # which to run; FIFO is always run
     misses: str = "late"             # "drop": missed jobs never run (0 g)
     midnight_cutoff: bool = False    # deadlines cut at the end of the day
 
@@ -199,7 +228,10 @@ class Config:
             raise ValueError("warmup must be >= 0")
         if not 0 <= self.reserve < self.cores:
             raise ValueError("reserve must be at least 0 and less than cores")
-        if self.forecast not in ("persistence", "perfect", "noisy"):
+        unknown = set(self.policies) - set(POLICIES)
+        if unknown:
+            raise ValueError(f"unknown policies {sorted(unknown)}")
+        if self.forecast not in FORECASTS:
             raise ValueError(f"unknown forecast {self.forecast!r}")
         if self.forecast_error < 0:
             raise ValueError("forecast_error must be >= 0")
@@ -281,7 +313,7 @@ def run_policy(policy_fn, jobs, forecast, cores, hours, threshold, threshold_pct
     rest late, in the first free slot (or, with misses="drop", leaves their
     start as None).
 
-    The carbon-aware policies keep `reserve` cores free for urgent jobs
+    Threshold and Carbon-Min keep `reserve` cores free for urgent jobs
     (slack <= urgent_slack); FIFO ignores the reserve."""
     timeline = make_timeline(hours, cores)
     starts = {}
@@ -348,22 +380,37 @@ def score(policy, jobs, starts, forecast, offset):
     return rows
 
 
-def simulate(cfg):
-    """Run every policy on the same jobs and carbon. Returns (rows, info):
-    one result row per scored job and policy, and a dict describing the run."""
+@dataclass
+class Setup:
+    """Everything a run needs: jobs and carbon on one hourly timeline."""
+    jobs: list          # warm-up and scored jobs; times are hours from t0
+    actual: list        # actual carbon intensity for each hour
+    filled: list        # True where `actual` was filled from a nearby day
+    forecast: Forecast
+    hours: int          # length of the timeline
+    scored: tuple       # (first, last + 1) hour of the scored days
+    t0: datetime        # UTC instant of hour 0
+    tz: ZoneInfo
+    source: str
+
+
+def setup(cfg, t0=None, hours=None):
+    """Build the jobs and the carbon trace for `cfg`. `t0` and `hours` may
+    be given to put several zones on one timeline (they must cover the
+    defaults)."""
     cfg.check()
     tz = cfg.time_zone()
 
     # Hour 0 is local midnight one day before the warm-up, so the
     # persistence forecast has a day of history when the first job arrives.
-    t0 = local_midnight(cfg.day - timedelta(days=cfg.warmup + 1), tz)
+    t0 = t0 or local_midnight(cfg.day - timedelta(days=cfg.warmup + 1), tz)
     jobs = make_jobs(cfg, tz, t0)
     scored = (hours_between(t0, local_midnight(cfg.day, tz)),
               hours_between(t0, local_midnight(cfg.day + timedelta(days=cfg.days), tz)))
 
     # Room for every deadline, then for late jobs: past the last deadline the
     # timeline holds only late jobs, so their total runtime is always enough.
-    hours = max(scored[1], max(j["deadline"] for j in jobs)) \
+    hours = hours or max(scored[1], max(j["deadline"] for j in jobs)) \
         + sum(j["runtime"] for j in jobs) + 1
 
     if cfg.carbon:
@@ -374,6 +421,15 @@ def simulate(cfg):
         filled = [False] * hours
         source = "built-in synthetic curve (repeats daily)"
     forecast = Forecast(actual, cfg.forecast, cfg.forecast_error, cfg.seed)
+    return Setup(jobs, actual, filled, forecast, hours, scored, t0, tz, source)
+
+
+def simulate(cfg):
+    """Run every policy on the same jobs and carbon. Returns (rows, info):
+    one result row per scored job and policy, and a dict describing the run."""
+    s = setup(cfg)
+    jobs, actual, filled, forecast = s.jobs, s.actual, s.filled, s.forecast
+    hours, scored, tz, source = s.hours, s.scored, s.tz, s.source
 
     threshold, threshold_pct = cfg.threshold, cfg.threshold_pct
     if threshold is None and threshold_pct is None:
@@ -386,9 +442,17 @@ def simulate(cfg):
     used_filled = 0
     offset = scored[0]
     for name, fn in POLICIES.items():
-        starts = run_policy(fn, jobs, forecast, cfg.cores, hours,
-                            threshold, threshold_pct,
-                            cfg.reserve, cfg.urgent_slack, cfg.misses)
+        if name != "FIFO" and name not in cfg.policies:
+            continue
+        if fn is hourly_carbon_min:
+            # No reserve: re-planning lets urgent jobs displace planned
+            # ones, and reserving cores only pushes flexible jobs later.
+            starts = fn(jobs, forecast.at, cfg.cores, hours, 0,
+                        cfg.urgent_slack, drop_late=cfg.misses == "drop")
+        else:
+            starts = run_policy(fn, jobs, forecast, cfg.cores, hours,
+                                threshold, threshold_pct,
+                                cfg.reserve, cfg.urgent_slack, cfg.misses)
         rows = score(name, jobs, starts, forecast, offset)
         results += rows
         used_filled += sum(filled[r["start_time"] + offset + k]
@@ -501,10 +565,12 @@ def parse_args(argv=None):
                    help="unscored days simulated first (default 1)")
     p.add_argument("--tz", help="time zone of job arrivals, e.g. Europe/Berlin "
                                 "(default: from the carbon file name)")
-    p.add_argument("--forecast", choices=["persistence", "perfect", "noisy"],
+    p.add_argument("--forecast", choices=FORECASTS,
                    default="persistence",
                    help="carbon forecast the policies decide on (default: "
-                        "persistence, i.e. the same hour on the last observed day)")
+                        "persistence, i.e. the same hour on the last observed "
+                        "day; profile: 7-day average for each hour, adjusted "
+                        "by the latest hour)")
     p.add_argument("--forecast-error", type=float, default=0.1,
                    help="standard deviation of the relative error for "
                         "--forecast noisy (default 0.1)")
@@ -518,8 +584,9 @@ def parse_args(argv=None):
     p.add_argument("--cores", type=int, default=1,
                    help="parallel cores available each hour (default 1)")
     p.add_argument("--reserve", type=int, default=0,
-                   help="cores the carbon-aware policies keep free in every "
-                        "hour for urgent jobs (default 0)")
+                   help="cores Threshold and Carbon-Min keep free in every "
+                        "hour for urgent jobs (default 0; FIFO and Hourly "
+                        "ignore it)")
     p.add_argument("--urgent-slack", type=int, default=1,
                    help="jobs with at most this many hours of slack are "
                         "urgent and may use reserved cores (default 1)")
@@ -530,6 +597,10 @@ def parse_args(argv=None):
                    help="Threshold-policy cutoff as a percentile of the "
                         "forecast for the 24 h after each job arrives "
                         f"(default {DEFAULT_THRESHOLD_PCT} with --carbon)")
+    p.add_argument("--policies", nargs="+", choices=list(POLICIES)[1:],
+                   default=list(POLICIES)[1:], metavar="POLICY",
+                   help="policies to compare with FIFO (default: all of "
+                        + ", ".join(list(POLICIES)[1:]) + ")")
     p.add_argument("--drop-misses", action="store_true",
                    help="naive scoring, for comparison: jobs that miss their "
                         "deadline never run and count as 0 g")
@@ -555,6 +626,7 @@ def parse_args(argv=None):
         forecast_error=args.forecast_error, slack=args.slack, seed=args.seed,
         cores=args.cores, reserve=args.reserve, urgent_slack=args.urgent_slack,
         threshold=args.threshold, threshold_pct=args.threshold_pct,
+        policies=tuple(args.policies),
         misses="drop" if args.drop_misses else "late",
         midnight_cutoff=args.midnight_cutoff,
     )
@@ -591,7 +663,7 @@ def main():
     print(f"Threshold: {how}")
     print(f"Jobs:      {cfg.num_jobs} per day (seed {cfg.seed}, {slack_desc})")
     print(f"Cores:     {cfg.cores}" + (
-        f", {cfg.reserve} kept free by the carbon-aware policies for jobs "
+        f", {cfg.reserve} kept free by Threshold and Carbon-Min for jobs "
         f"with slack <= {cfg.urgent_slack} h" if cfg.reserve else ""))
     if cfg.misses == "drop" or cfg.midnight_cutoff:
         naive = [n for n, on in [("missed jobs dropped", cfg.misses == "drop"),

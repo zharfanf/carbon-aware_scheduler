@@ -44,12 +44,34 @@ def test_persistence_repeats_the_last_observed_day():
     assert f[74] == 26          # two days ahead: same observed day again
 
 
-def test_persistence_never_uses_values_from_the_future():
+@pytest.mark.parametrize("method", ["persistence", "profile"])
+def test_forecasts_never_use_values_from_the_future(method):
     issued = 40
     changed = ACTUAL[:issued] + [9999.0] * (len(ACTUAL) - issued)
-    a = Forecast(ACTUAL, "persistence").at(issued)
-    b = Forecast(changed, "persistence").at(issued)
+    a = Forecast(ACTUAL, method).at(issued)
+    b = Forecast(changed, method).at(issued)
     assert a[issued:100] == b[issued:100]
+
+
+DAILY = [100.0 + 50 * (h % 24 >= 12) for h in range(24 * 12)]   # same every day
+
+
+def test_profile_forecast_is_exact_for_a_repeating_day():
+    f = Forecast(DAILY, "profile").at(24 * 8 + 5)
+    assert f[24 * 8 + 5:24 * 11] == DAILY[24 * 8 + 5:24 * 11]
+
+
+def test_profile_forecast_carries_a_fading_anomaly():
+    actual = list(DAILY)
+    issued = 24 * 8 + 5
+    actual[issued - 1] += 70           # the latest hour is 70 above normal
+    f = Forecast(actual, "profile").at(issued)
+    profile = Forecast(actual, "profile").profile
+    anomaly = actual[issued - 1] - profile[issued - 1]
+    assert 0 < anomaly < 70            # the hour itself is part of the average
+    assert f[issued] == pytest.approx(DAILY[issued] + anomaly * 0.98)
+    assert f[issued + 30] == pytest.approx(DAILY[issued + 30] + anomaly * 0.98 ** 31)
+    assert f[issued] - DAILY[issued] > f[issued + 30] - DAILY[issued + 30] > 0
 
 
 def test_noisy_forecast_is_reproducible_and_non_negative():
@@ -181,11 +203,31 @@ def test_carbon_min_with_perfect_forecast_picks_each_jobs_cleanest_window():
             assert r["emissions_gco2"] == r["forecast_emissions_gco2"]
 
 
-def test_fifo_ignores_the_reserve():
+@pytest.mark.parametrize("policy", ["FIFO", "Hourly"])
+def test_fifo_and_hourly_ignore_the_reserve(policy):
     base = dict(num_jobs=40, days=2, cores=4, slack="realistic")
-    a = [r for r in simulate(Config(**base))[0] if r["policy"] == "FIFO"]
-    b = [r for r in simulate(Config(**base, reserve=2))[0] if r["policy"] == "FIFO"]
+    a = [r for r in simulate(Config(**base))[0] if r["policy"] == policy]
+    b = [r for r in simulate(Config(**base, reserve=2))[0] if r["policy"] == policy]
     assert a == b
+
+
+def test_hourly_matches_carbon_min_when_cores_are_plentiful():
+    # Without competition for cores and with a forecast that does not change
+    # its mind, re-planning every hour cannot find a better window.
+    cfg = Config(num_jobs=60, days=3, cores=500, slack="realistic",
+                 forecast="perfect", policies=("Carbon-Min", "Hourly"))
+    rows, _ = simulate(cfg)
+    starts = {}
+    for r in rows:
+        starts.setdefault(r["job_id"], {})[r["policy"]] = r["start_time"]
+    assert all(s["Hourly"] == s["Carbon-Min"] for s in starts.values())
+
+
+def test_policies_option_limits_the_run_but_keeps_fifo():
+    rows, _ = simulate(Config(num_jobs=10, policies=("Hourly",)))
+    assert {r["policy"] for r in rows} == {"FIFO", "Hourly"}
+    with pytest.raises(ValueError):
+        simulate(Config(num_jobs=10, policies=("Fastest",)))
 
 
 def test_arrivals_follow_local_time():
@@ -245,7 +287,7 @@ def test_real_carbon_data_run():
     rows, info = simulate(cfg)
     assert info["tz"] == "Europe/Berlin"
     assert len(info["scored_carbon"]) == 24 + 23 + 24   # spans the DST change
-    assert len(rows) == 3 * 50 * 3
+    assert len(rows) == 3 * 50 * len(POLICIES)
 
 
 @needs_de
@@ -261,6 +303,9 @@ def test_cli_builds_a_config():
                            "--drop-misses", "--midnight-cutoff", "--out", "x.csv"])
     assert (cfg.num_jobs, cfg.slack, cfg.cores, cfg.reserve, out) == (25, 12, 4, 1, "x.csv")
     assert cfg.misses == "drop" and cfg.midnight_cutoff
+    assert cfg.policies == ("Threshold", "Carbon-Min", "Hourly")
+    cfg, _ = parse_args(["10", "--policies", "Hourly", "--forecast", "profile"])
+    assert cfg.policies == ("Hourly",) and cfg.forecast == "profile"
 
 
 @pytest.mark.parametrize("argv", [
@@ -269,6 +314,8 @@ def test_cli_builds_a_config():
     ["10", "--carbon", "x.csv"],                 # needs --day
     ["10", "--day", "2024-13-01"],
     ["10", "--tz", "Mars/Olympus"],
+    ["10", "--policies", "FIFO"],
+    ["10", "--forecast", "crystal-ball"],
 ])
 def test_cli_rejects_bad_arguments(argv):
     with pytest.raises(SystemExit):
