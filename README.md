@@ -36,8 +36,16 @@ Options:
 - `--latest`: use the newest 24 hours in the carbon file, arranged by UTC hour of day
 - `--cores N`: parallel cores available each hour; each job uses one core (default 1)
 - `--seed N`: job generator seed (default 42)
+- `--arrival-model diurnal|poisson`: use class-specific arrival patterns (default) or a homogeneous Poisson process conditioned on the requested job count. Each job has an independent, uniform arrival hour in the simulated day in Poisson mode. Arrivals are independent of job type, and jobs arriving near midnight retain their full runtime and slack, so deadlines can extend into the next day.
 - `--threshold X`: Threshold policy cutoff in gCO2/kWh
 - `--threshold-pct P`: cutoff as the P-th percentile of the day's carbon (default 30 with real data)
 - `--out PATH`: output CSV (default `results.csv`)
+
+To compare arrival models with the same job count, seed, capacity, and carbon trace:
+
+```sh
+python simulator.py 100 --cores 16 --carbon data/em_DE_2024_hourly.csv --day 2024-06-01 --out diurnal.csv
+python simulator.py 100 --cores 16 --carbon data/em_DE_2024_hourly.csv --day 2024-06-01 --arrival-model poisson --out poisson.csv
+```
 
 

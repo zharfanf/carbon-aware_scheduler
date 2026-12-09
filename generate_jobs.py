@@ -53,8 +53,12 @@ DEFAULT_MIX = {
 HORIZON = 24
 
 
-def generate_jobs(n=10, seed=42, mix=None, power=0.2):
+def generate_jobs(n=10, seed=42, mix=None, power=0.2, *, arrival_model="diurnal"):
+    if arrival_model not in ("diurnal", "poisson"):
+        raise ValueError(f"Unknown arrival model: {arrival_model}")
+
     rng = random.Random(seed)
+    arrival_rng = random.Random(f"arrivals:{seed}")
     mix = mix or DEFAULT_MIX
 
     names   = list(mix)
@@ -69,14 +73,15 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2):
         slack   = rng.choice(spec["slack"])
         arrival = spec["arrival"](rng)
 
-        # Keep the job inside the 24-hour trace.
-        if arrival + runtime > HORIZON:
-            arrival = HORIZON - runtime
+        if arrival_model == "poisson":
+            # Conditional on n events, Poisson arrival times are uniform.
+            # Use a separate stream so job types and runtimes match the baseline.
+            arrival = arrival_rng.randrange(HORIZON)
+        else:
+            arrival = min(arrival, HORIZON - runtime)
+            slack = min(slack, HORIZON - arrival - runtime)
 
         deadline = arrival + runtime + slack
-        if deadline > HORIZON:
-            deadline = HORIZON
-            slack = deadline - arrival - runtime
 
         jobs.append({
             "id": job_id,

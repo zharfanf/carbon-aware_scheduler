@@ -91,6 +91,8 @@ def parse_args():
     p = argparse.ArgumentParser(description="Carbon-aware scheduling simulator")
     p.add_argument("num_jobs", type=int, help="number of jobs to generate")
     p.add_argument("--seed", type=int, default=42, help="job generator seed")
+    p.add_argument("--arrival-model", choices=("diurnal", "poisson"), default="diurnal",
+                   help="class-specific arrivals or Poisson arrivals conditioned on the job count")
     p.add_argument("--cores", type=int, default=1,
                    help="parallel cores available each hour (default 1)")
     p.add_argument("--carbon", metavar="CSV",
@@ -222,13 +224,14 @@ def main():
           f"mean {mean(day):.1f} gCO2/kWh")
     print(f"Threshold: {threshold:g} gCO2/kWh ({how})")
     print(f"Jobs:      {args.num_jobs} (seed {args.seed})")
+    print(f"Arrivals:  {args.arrival_model}")
     print(f"Cores:     {args.cores}")
 
-    jobs = generate_jobs(args.num_jobs, seed=args.seed)
+    jobs = generate_jobs(args.num_jobs, seed=args.seed, arrival_model=args.arrival_model)
 
-    # Late jobs can run past midnight. Hours from 24 on hold only late jobs,
-    # so 24 h plus the total runtime is always enough, even on one core.
-    horizon = 24 + sum(j["runtime"] for j in jobs)
+    # After the last deadline, reserve enough time for all late jobs on one core.
+    last_deadline = max((j["deadline"] for j in jobs), default=24)
+    horizon = max(24, last_deadline) + sum(j["runtime"] for j in jobs)
     carbon_intensity = extend_trace(trace, horizon)
 
     results = []
