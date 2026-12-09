@@ -12,6 +12,16 @@ Tracking only per-hour counts is enough: jobs are single-core and
 non-preemptive intervals, so if no hour exceeds `cores`, the jobs can
 always be assigned to fixed cores (interval-graph colouring).
 
+`carbon_intensity` is the carbon curve the policy decides on. In the
+simulator that is a forecast, so the emissions a policy returns are
+forecast emissions; the simulator scores the chosen start times against
+the actual carbon.
+
+The carbon-aware policies take `keep_free`: the number of cores they must
+leave free in every hour they use, so that urgent jobs arriving later still
+find a core. If a job has no on-time window that respects it, the policy
+falls back to using those cores rather than miss the deadline.
+
 A policy that cannot find any feasible window returns
 (None, None, True) to signal a deadline miss explicitly. The caller then
 runs the job late with `late_schedule`, so every policy does the same work.
@@ -40,10 +50,12 @@ def make_timeline(hours, cores=1):
     return [cores] * hours
 
 
-def _window_free(timeline, start, runtime):
-    """True if every hour in [start, start + runtime) has a free core."""
+def _window_free(timeline, start, runtime, keep_free=0):
+    """True if every hour in [start, start + runtime) has a free core beyond
+    the `keep_free` cores held back."""
     end = start + runtime
-    return end <= len(timeline) and all(timeline[h] > 0 for h in range(start, end))
+    return end <= len(timeline) and all(
+        timeline[h] > keep_free for h in range(start, end))
 
 
 def _mark_busy(timeline, start, runtime):
@@ -53,22 +65,32 @@ def _mark_busy(timeline, start, runtime):
         timeline[h] -= 1
 
 
-def _first_free_hour(timeline, arrival):
+def _first_free_hour(timeline, arrival, keep_free=0):
     h = arrival
-    while h < len(timeline) and timeline[h] <= 0:
+    while h < len(timeline) and timeline[h] <= keep_free:
         h += 1
     return h
 
 
-def _feasible_starts(job, timeline):
+def _feasible_starts(job, timeline, keep_free=0):
     """Yield all start times where the window is free and the deadline is met."""
-    earliest = max(job["arrival"], _first_free_hour(timeline, job["arrival"]))
+    earliest = max(job["arrival"],
+                   _first_free_hour(timeline, job["arrival"], keep_free))
     latest = job["deadline"] - job["runtime"]
     if latest < earliest:
         return
     for s in range(earliest, latest + 1):
-        if _window_free(timeline, s, job["runtime"]):
+        if _window_free(timeline, s, job["runtime"], keep_free):
             yield s
+
+
+def _candidates(job, timeline, keep_free):
+    """On-time start times that leave `keep_free` cores spare, or, if there
+    are none, any on-time start times."""
+    starts = list(_feasible_starts(job, timeline, keep_free))
+    if not starts and keep_free:
+        starts = list(_feasible_starts(job, timeline))
+    return starts
 
 
 def fifo_schedule(job, carbon_intensity, timeline):
@@ -80,9 +102,10 @@ def fifo_schedule(job, carbon_intensity, timeline):
     return start, calculate_emissions(job, start, carbon_intensity), False
 
 
-def threshold_schedule(job, carbon_intensity, timeline, threshold=300):
+def threshold_schedule(job, carbon_intensity, timeline, threshold=300,
+                       keep_free=0):
     """Earliest feasible window with avg CI <= threshold; else cleanest window."""
-    candidates = list(_feasible_starts(job, timeline))
+    candidates = _candidates(job, timeline, keep_free)
     if not candidates:
         return None, None, True
 
@@ -98,9 +121,9 @@ def threshold_schedule(job, carbon_intensity, timeline, threshold=300):
     return best, calculate_emissions(job, best, carbon_intensity), False
 
 
-def carbon_min_schedule(job, carbon_intensity, timeline):
+def carbon_min_schedule(job, carbon_intensity, timeline, keep_free=0):
     """Cleanest feasible window; tie-break to earliest start (reduces contention)."""
-    candidates = list(_feasible_starts(job, timeline))
+    candidates = _candidates(job, timeline, keep_free)
     if not candidates:
         return None, None, True
 
