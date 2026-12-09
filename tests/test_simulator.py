@@ -1,0 +1,275 @@
+"""Tests for simulator.py: forecasts, time handling and whole runs."""
+import os
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from generate_jobs import generate_jobs
+from simulator import (
+    POLICIES,
+    Config,
+    Forecast,
+    build_trace,
+    hours_between,
+    local_midnight,
+    parse_args,
+    percentile,
+    simulate,
+    summarize,
+    zone_timezone,
+)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DE = os.path.join(ROOT, "data", "em_DE_2024_hourly.csv")
+needs_de = pytest.mark.skipif(not os.path.exists(DE), reason="no German carbon data")
+
+
+# ------------------------------------------------------------------ forecasts
+
+ACTUAL = [float(i) for i in range(100)]
+
+
+def test_perfect_forecast_is_the_actual_carbon():
+    f = Forecast(ACTUAL, "perfect")
+    assert f.at(30)[0:100] == ACTUAL
+
+
+def test_persistence_repeats_the_last_observed_day():
+    f = Forecast(ACTUAL, "persistence").at(50)
+    assert f[49] == 49          # the past is known
+    assert f[50] == 26          # 24 h earlier
+    assert f[73] == 49          # still the last observed day
+    assert f[74] == 26          # two days ahead: same observed day again
+
+
+def test_persistence_never_uses_values_from_the_future():
+    issued = 40
+    changed = ACTUAL[:issued] + [9999.0] * (len(ACTUAL) - issued)
+    a = Forecast(ACTUAL, "persistence").at(issued)
+    b = Forecast(changed, "persistence").at(issued)
+    assert a[issued:100] == b[issued:100]
+
+
+def test_noisy_forecast_is_reproducible_and_non_negative():
+    a = Forecast(ACTUAL, "noisy", error=0.5, seed=1).at(0)[0:100]
+    b = Forecast(ACTUAL, "noisy", error=0.5, seed=1).at(0)[0:100]
+    c = Forecast(ACTUAL, "noisy", error=0.5, seed=2).at(0)[0:100]
+    assert a == b != c
+    assert min(a) >= 0
+    assert Forecast(ACTUAL, "noisy", error=0.0).at(0)[0:100] == ACTUAL
+
+
+def test_forecast_view_behaves_like_a_list():
+    view = Forecast(ACTUAL, "perfect").at(0)
+    assert len(view) == 100
+    assert view[10:13] == [10, 11, 12]
+
+
+# ---------------------------------------------------------------- small utils
+
+def test_percentile_nearest_rank():
+    values = [5, 1, 4, 2, 3]
+    assert percentile(values, 0) == 1
+    assert percentile(values, 40) == 2
+    assert percentile(values, 100) == 5
+
+
+@pytest.mark.parametrize("day, hours", [
+    (date(2024, 3, 31), 23),   # clocks go forward
+    (date(2024, 10, 27), 25),  # clocks go back
+    (date(2024, 6, 1), 24),
+])
+def test_local_days_have_the_right_length_across_dst(day, hours):
+    tz = ZoneInfo("Europe/Berlin")
+    start = local_midnight(day, tz)
+    assert hours_between(start, local_midnight(day + timedelta(days=1), tz)) == hours
+
+
+def test_local_midnight_is_in_utc():
+    t = local_midnight(date(2024, 1, 2), ZoneInfo("America/Los_Angeles"))
+    assert t == datetime(2024, 1, 2, 8, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("name, tz", [
+    ("em_DE_2024_hourly.csv", "Europe/Berlin"),
+    ("em_US-CAL-CISO_hourly.csv", "America/Los_Angeles"),
+    ("data/uk_2024_hourly.csv", "Europe/London"),
+    ("em_XX_2024_hourly.csv", None),
+    ("something.csv", None),
+])
+def test_zone_timezone_from_file_names(name, tz):
+    assert zone_timezone(name) == tz
+
+
+def test_build_trace_fills_from_neighbouring_days():
+    t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    by_hour = {t0 + timedelta(hours=h): float(h) for h in range(24, 48)}
+    actual, filled = build_trace(by_hour, t0, 72, scored=(24, 48))
+    assert actual[0:24] == actual[24:48] == actual[48:72]
+    assert filled == [True] * 24 + [False] * 24 + [True] * 24
+
+
+def test_build_trace_rejects_gaps_in_the_scored_days():
+    t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    by_hour = {t0 + timedelta(hours=h): 1.0 for h in range(48) if h != 30}
+    with pytest.raises(ValueError, match="missing 1 hours"):
+        build_trace(by_hour, t0, 48, scored=(24, 48))
+
+
+# ------------------------------------------------------------------ whole runs
+
+SMALL = dict(num_jobs=30, days=3, cores=3, slack="realistic")
+
+
+def by_policy(rows):
+    out = {}
+    for r in rows:
+        out.setdefault(r["policy"], []).append(r)
+    return out
+
+
+def test_every_scored_job_is_scored_once_per_policy():
+    rows, _ = simulate(Config(**SMALL))
+    groups = by_policy(rows)
+    assert set(groups) == set(POLICIES)
+    for policy_rows in groups.values():
+        assert len(policy_rows) == 30 * 3
+        assert len({r["job_id"] for r in policy_rows}) == 30 * 3
+
+
+def test_runs_are_reproducible():
+    assert simulate(Config(**SMALL))[0] == simulate(Config(**SMALL))[0]
+
+
+@pytest.mark.parametrize("cores, reserve", [(1, 0), (3, 0), (4, 2)])
+def test_schedules_respect_arrivals_deadlines_and_cores(cores, reserve):
+    cfg = Config(num_jobs=40, days=3, cores=cores, reserve=reserve, slack="realistic")
+    rows, _ = simulate(cfg)
+    for policy, policy_rows in by_policy(rows).items():
+        used = Counter()
+        for r in policy_rows:
+            assert r["start_time"] >= r["arrival"]
+            assert r["delay"] == r["start_time"] - r["arrival"]
+            assert r["completion_time"] == r["start_time"] + r["runtime"]
+            assert r["deadline_miss"] == (r["completion_time"] > r["deadline"])
+            for h in range(r["start_time"], r["completion_time"]):
+                used[h] += 1
+        # Scored jobs alone never need more cores than there are.
+        assert max(used.values()) <= cores, policy
+
+
+def test_with_spare_cores_fifo_never_waits_and_nobody_misses():
+    rows, _ = simulate(Config(num_jobs=50, days=2, cores=200, slack="realistic"))
+    for r in rows:
+        assert not r["deadline_miss"]
+        if r["policy"] == "FIFO":
+            assert r["delay"] == 0
+
+
+def test_carbon_min_with_perfect_forecast_picks_each_jobs_cleanest_window():
+    cfg = Config(num_jobs=50, days=2, cores=200, slack="realistic", forecast="perfect")
+    rows, _ = simulate(cfg)
+    s = summarize(rows)
+    assert s["Carbon-Min"]["emissions"] <= s["Threshold"]["emissions"] <= s["FIFO"]["emissions"]
+    fifo = {r["job_id"]: r for r in rows if r["policy"] == "FIFO"}
+    for r in rows:
+        if r["policy"] == "Carbon-Min":
+            assert r["emissions_gco2"] <= fifo[r["job_id"]]["emissions_gco2"]
+            # With no forecast error the decision and the score agree.
+            assert r["emissions_gco2"] == r["forecast_emissions_gco2"]
+
+
+def test_fifo_ignores_the_reserve():
+    base = dict(num_jobs=40, days=2, cores=4, slack="realistic")
+    a = [r for r in simulate(Config(**base))[0] if r["policy"] == "FIFO"]
+    b = [r for r in simulate(Config(**base, reserve=2))[0] if r["policy"] == "FIFO"]
+    assert a == b
+
+
+def test_arrivals_follow_local_time():
+    cfg = Config(num_jobs=20, days=1, tz="America/Los_Angeles", cores=50)
+    rows, _ = simulate(cfg)
+    local = sorted(j["arrival"] for j in generate_jobs(20, seed="42:0", clip=False))
+    assert sorted(r["arrival"] for r in rows if r["policy"] == "FIFO") == local
+
+
+def test_arrivals_follow_local_time_across_a_dst_change():
+    # 2024-03-31 has 23 hours in Berlin, so day 2's local hour h is h + 23.
+    cfg = Config(num_jobs=20, day=date(2024, 3, 31), days=2, tz="Europe/Berlin", cores=50)
+    rows, _ = simulate(cfg)
+    day2 = sorted(r["arrival"] for r in rows
+                  if r["policy"] == "FIFO" and r["date"] == "2024-04-01")
+    local = sorted(j["arrival"] + 23 for j in generate_jobs(20, seed="42:1", clip=False))
+    assert day2 == local
+
+
+def test_drop_misses_runs_nothing_late_and_counts_zero_grams():
+    cfg = Config(num_jobs=60, days=2, cores=1, slack="tight", misses="drop")
+    rows, _ = simulate(cfg)
+    missed = [r for r in rows if r["deadline_miss"]]
+    assert missed, "expected an overloaded core to miss deadlines"
+    for r in missed:
+        assert r["start_time"] is None and r["emissions_gco2"] == 0
+    assert all(r["start_time"] is not None for r in rows if not r["deadline_miss"])
+
+
+def test_late_misses_run_every_job():
+    rows, _ = simulate(Config(num_jobs=60, days=2, cores=1, slack="tight"))
+    assert any(r["deadline_miss"] for r in rows)
+    assert all(r["start_time"] is not None and r["emissions_gco2"] > 0 for r in rows)
+
+
+def test_midnight_cutoff_ends_slack_at_midnight():
+    cfg = Config(num_jobs=100, days=2, cores=50, slack="realistic", midnight_cutoff=True)
+    rows, _ = simulate(cfg)
+    for r in rows:
+        day_end = 24 * (1 + (r["date"] == "2024-01-02"))
+        assert r["deadline"] <= max(day_end, r["arrival"] + r["runtime"])
+        assert r["slack"] == r["deadline"] - r["arrival"] - r["runtime"] >= 0
+
+
+def test_summary_savings_are_against_fifo():
+    rows, _ = simulate(Config(**SMALL))
+    s = summarize(rows)
+    assert s["FIFO"]["saving_pct"] == 0
+    expected = 100 * (1 - s["Carbon-Min"]["emissions"] / s["FIFO"]["emissions"])
+    assert s["Carbon-Min"]["saving_pct"] == pytest.approx(expected)
+
+
+@needs_de
+def test_real_carbon_data_run():
+    cfg = Config(num_jobs=50, carbon=DE, day=date(2024, 3, 30), days=3, cores=8,
+                 slack="realistic", reserve=2)
+    rows, info = simulate(cfg)
+    assert info["tz"] == "Europe/Berlin"
+    assert len(info["scored_carbon"]) == 24 + 23 + 24   # spans the DST change
+    assert len(rows) == 3 * 50 * 3
+
+
+@needs_de
+def test_missing_scored_data_is_an_error():
+    with pytest.raises(ValueError, match="missing"):
+        simulate(Config(num_jobs=5, carbon=DE, day=date(2025, 6, 1)))
+
+
+# ------------------------------------------------------------------------ CLI
+
+def test_cli_builds_a_config():
+    cfg, out = parse_args(["25", "--slack", "12", "--cores", "4", "--reserve", "1",
+                           "--drop-misses", "--midnight-cutoff", "--out", "x.csv"])
+    assert (cfg.num_jobs, cfg.slack, cfg.cores, cfg.reserve, out) == (25, 12, 4, 1, "x.csv")
+    assert cfg.misses == "drop" and cfg.midnight_cutoff
+
+
+@pytest.mark.parametrize("argv", [
+    ["10", "--slack", "loose"],
+    ["10", "--cores", "2", "--reserve", "2"],
+    ["10", "--carbon", "x.csv"],                 # needs --day
+    ["10", "--day", "2024-13-01"],
+    ["10", "--tz", "Mars/Olympus"],
+])
+def test_cli_rejects_bad_arguments(argv):
+    with pytest.raises(SystemExit):
+        parse_args(argv)

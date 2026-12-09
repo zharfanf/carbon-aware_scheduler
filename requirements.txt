@@ -1,1 +1,3 @@
 tzdata
+matplotlib   # figures in evaluate.py
+pytest       # tests
