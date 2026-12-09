@@ -1,0 +1,41 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd
+pitfalls,DE,Naive,0,,Threshold,5,5.691,0.147,3.922,0.135,1.186,0.009
+pitfalls,DE,Naive,0,,Carbon-Min,5,6.822,0.205,5.842,0.171,1.625,0.01
+pitfalls,DE,+ late jobs counted,1,,Threshold,5,3.042,0.068,3.922,0.135,1.215,0.01
+pitfalls,DE,+ late jobs counted,1,,Carbon-Min,5,2.134,0.066,5.842,0.171,1.666,0.011
+pitfalls,DE,+ local time,2,,Threshold,5,3.038,0.09,4.437,0.098,1.345,0.012
+pitfalls,DE,+ local time,2,,Carbon-Min,5,1.806,0.067,5.725,0.134,1.795,0.014
+pitfalls,DE,+ no midnight cutoff,3,,Threshold,5,6.669,0.033,5.109,0.066,5.13,0.057
+pitfalls,DE,+ no midnight cutoff,3,,Carbon-Min,5,7.609,0.066,5.924,0.1,7.157,0.056
+pitfalls,DE,+ realistic forecast,4,,Threshold,5,3.611,0.055,5.15,0.175,5.121,0.029
+pitfalls,DE,+ realistic forecast,4,,Carbon-Min,5,4.119,0.036,6.024,0.103,7.035,0.035
+pitfalls,FR,Naive,0,,Threshold,5,6.866,0.261,4.841,0.191,1.704,0.017
+pitfalls,FR,Naive,0,,Carbon-Min,5,7.422,0.202,5.463,0.168,1.956,0.02
+pitfalls,FR,+ late jobs counted,1,,Threshold,5,3.473,0.053,4.841,0.191,1.732,0.017
+pitfalls,FR,+ late jobs counted,1,,Carbon-Min,5,3.298,0.045,5.463,0.168,1.973,0.019
+pitfalls,FR,+ local time,2,,Threshold,5,2.67,0.048,4.314,0.196,1.537,0.02
+pitfalls,FR,+ local time,2,,Carbon-Min,5,2.506,0.04,4.916,0.198,1.776,0.023
+pitfalls,FR,+ no midnight cutoff,3,,Threshold,5,6.908,0.08,1.466,0.119,4.008,0.052
+pitfalls,FR,+ no midnight cutoff,3,,Carbon-Min,5,7.579,0.081,1.8,0.096,6.271,0.055
+pitfalls,FR,+ realistic forecast,4,,Threshold,5,2.957,0.09,1.442,0.038,4.023,0.031
+pitfalls,FR,+ realistic forecast,4,,Carbon-Min,5,3.022,0.099,1.672,0.082,5.978,0.041
+pitfalls,GB,Naive,0,,Threshold,5,9.669,0.322,6.095,0.141,1.74,0.009
+pitfalls,GB,Naive,0,,Carbon-Min,5,10.25,0.219,7.348,0.066,2.065,0.005
+pitfalls,GB,+ late jobs counted,1,,Threshold,5,5.304,0.065,6.095,0.141,1.756,0.01
+pitfalls,GB,+ late jobs counted,1,,Carbon-Min,5,4.694,0.058,7.348,0.066,2.066,0.006
+pitfalls,GB,+ local time,2,,Threshold,5,4.526,0.073,5.977,0.045,1.702,0.01
+pitfalls,GB,+ local time,2,,Carbon-Min,5,3.864,0.063,6.9,0.059,1.997,0.008
+pitfalls,GB,+ no midnight cutoff,3,,Threshold,5,10.657,0.145,2.92,0.084,4.648,0.078
+pitfalls,GB,+ no midnight cutoff,3,,Carbon-Min,5,11.914,0.129,3.545,0.15,6.905,0.053
+pitfalls,GB,+ realistic forecast,4,,Threshold,5,5.322,0.196,2.877,0.056,4.679,0.031
+pitfalls,GB,+ realistic forecast,4,,Carbon-Min,5,5.689,0.151,3.613,0.066,6.708,0.034
+pitfalls,CA,Naive,0,,Threshold,5,17.437,0.115,4.05,0.143,2.328,0.013
+pitfalls,CA,Naive,0,,Carbon-Min,5,18.351,0.123,5.107,0.142,2.609,0.013
+pitfalls,CA,+ late jobs counted,1,,Threshold,5,15.099,0.042,4.05,0.143,2.364,0.016
+pitfalls,CA,+ late jobs counted,1,,Carbon-Min,5,14.434,0.073,5.107,0.142,2.626,0.014
+pitfalls,CA,+ local time,2,,Threshold,5,5.825,0.08,2.742,0.048,0.939,0.01
+pitfalls,CA,+ local time,2,,Carbon-Min,5,3.274,0.088,4.388,0.084,1.474,0.019
+pitfalls,CA,+ no midnight cutoff,3,,Threshold,5,10.222,0.056,6.41,0.115,6.32,0.038
+pitfalls,CA,+ no midnight cutoff,3,,Carbon-Min,5,10.913,0.076,7.214,0.08,7.553,0.04
+pitfalls,CA,+ realistic forecast,4,,Threshold,5,9.825,0.052,6.45,0.118,6.33,0.04
+pitfalls,CA,+ realistic forecast,4,,Carbon-Min,5,10.512,0.074,7.155,0.087,7.468,0.027
