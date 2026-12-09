@@ -42,6 +42,25 @@ WORKLOAD_TYPES = {
     },
 }
 
+# Slack (hours a job may wait and still finish on time) by profile.
+#   tight      the original values in WORKLOAD_TYPES (at most 4 h)
+#   realistic  based on published practice: user-facing work is never
+#              delayed (Google's carbon-aware scheduler leaves Search, Maps
+#              and YouTube alone), nightly batch work can finish by the next
+#              morning (Wiesner et al., Middleware 2021), and delay-tolerant
+#              batch work within 24 h or more (Google, Radovanovic et al.
+#              2021; Sukprasert et al., EuroSys 2024).
+SLACK_PROFILES = {
+    "tight": {name: spec["slack"] for name, spec in WORKLOAD_TYPES.items()},
+    "realistic": {
+        "IoT":           [0, 1],
+        "Web":           [0],
+        "DataAnalytics": list(range(6, 13)),
+        "Multimedia":    list(range(12, 25)),
+        "ML":            list(range(24, 49)),
+    },
+}
+
 DEFAULT_MIX = {
     "IoT":           0.22,
     "Web":           0.30,
@@ -53,11 +72,28 @@ DEFAULT_MIX = {
 HORIZON = 24
 
 
-def generate_jobs(n=10, seed=42, mix=None, power=0.2, *, arrival_model="diurnal"):
-    if arrival_model not in ("diurnal", "poisson"):
-        raise ValueError(f"Unknown arrival model: {arrival_model}")
+def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=None, slack="tight",
+                  *, arrival_model="diurnal"):
+    """Generate `n` jobs for one day. Arrivals are hours of the day (0-23).
 
+    With clip=True (the original behaviour), jobs are squeezed so that they
+    finish and are due by hour 24. With clip=False, runtime and slack are
+    kept and deadlines may fall after midnight, for continuous simulation.
+    By default, diurnal jobs are clipped and Poisson jobs are not.
+
+    `slack` picks a profile from SLACK_PROFILES. Only slack differs between
+    profiles: the same seed gives the same types, runtimes and arrivals.
+    """
+    if slack not in SLACK_PROFILES:
+        raise ValueError(f"unknown slack profile {slack!r}")
+    if arrival_model not in ("diurnal", "poisson"):
+        raise ValueError(f"unknown arrival model {arrival_model!r}")
+    if clip is None:
+        clip = arrival_model == "diurnal"
+    profile = slack
     rng = random.Random(seed)
+    # A separate stream, so other profiles leave the main draws unchanged.
+    slack_rng = random.Random(f"{seed}:slack")
     arrival_rng = random.Random(f"arrivals:{seed}")
     mix = mix or DEFAULT_MIX
 
@@ -70,18 +106,23 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2, *, arrival_model="diurnal"
         spec  = WORKLOAD_TYPES[wtype]
 
         runtime = rng.choice(spec["runtime"])
-        slack   = rng.choice(spec["slack"])
+        job_slack = rng.choice(spec["slack"])
+        if profile != "tight":
+            job_slack = slack_rng.choice(SLACK_PROFILES[profile][wtype])
         arrival = spec["arrival"](rng)
-
         if arrival_model == "poisson":
-            # Conditional on n events, Poisson arrival times are uniform.
-            # Use a separate stream so job types and runtimes match the baseline.
+            # Conditional on the daily count, arrivals are uniform. Keep the
+            # diurnal draw above so types and runtimes match across models.
             arrival = arrival_rng.randrange(HORIZON)
-        else:
-            arrival = min(arrival, HORIZON - runtime)
-            slack = min(slack, HORIZON - arrival - runtime)
 
-        deadline = arrival + runtime + slack
+        # Keep the job inside the 24-hour trace.
+        if clip and arrival + runtime > HORIZON:
+            arrival = HORIZON - runtime
+
+        deadline = arrival + runtime + job_slack
+        if clip and deadline > HORIZON:
+            deadline = HORIZON
+            job_slack = deadline - arrival - runtime
 
         jobs.append({
             "id": job_id,
@@ -89,7 +130,7 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2, *, arrival_model="diurnal"
             "arrival": arrival,
             "runtime": runtime,
             "deadline": deadline,
-            "slack": slack,
+            "slack": job_slack,
             "power": power,
         })
 
