@@ -25,6 +25,7 @@ A simulator and scheduler that runs data-centre jobs when and where electricity 
 - **With realistic evaluation, our improved scheduler saves 5-12% of emissions** against FIFO, and misses only 0.3-1.5% of deadlines. The starting design saved 3-11% and missed 2-7%. The improvements are a profile forecast, hour-by-hour re-planning, a learned forecast, and pause and resume.
 - **The best possible schedule saves 10-16% with no missed deadlines.** We reach about half of it in Germany and France and 80% in California. Most of the gap is forecast error.
 - **Moving jobs between regions saves far more than waiting:** 38% across Germany, France and Great Britain, and up to 49% between Poland and Norway, against 6-8% from time shifting alone. This holds after charging for sending the data.
+- **Weather forecasts make the forecast much better where wind and sun drive the grid.** A day ahead they cut its error by a quarter in Germany and Great Britain and add 0.5 and 1.2 points of savings there. They do little in France (nuclear) and nothing in California.
 - **Waiting only for a clearly cleaner hour helps.** Starting now unless a later window is at least 5% cleaner keeps the CO2 saved, cuts the average delay by up to 2.3 hours and lowers missed deadlines; with pause and resume, misses fall to 0.0-0.9%.
 - **Real HPC jobs leave less room for time shifting** (best possible 5-8.5%), but pause and resume matters more for them, because they run for many hours.
 
@@ -48,12 +49,14 @@ All improvements are statistically significant (paired t-tests, Holm-corrected),
 | `app.py` | Interactive Streamlit demo (section 7.6). |
 | `significance.py` | Paired significance tests between configurations. |
 | `fetch_electricitymaps.py`, `fetch_uk_carbon.py` | Download hourly carbon intensity. |
-| `tests/` | 190 pytest tests. |
+| `fetch_weather.py` | Downloads archived weather forecasts (wind, sun, temperature) from Open-Meteo for the weather forecast. |
+| `tests/` | 204 pytest tests. |
 
 ### Data
 - Hourly carbon intensity for 2023 and 2024 in `data/`:
   - Electricity Maps: Germany (DE), France (FR), California (US-CAL-CISO), Norway (NO-NO1) and Poland (PL).
   - NESO: Great Britain.
+- Archived weather forecasts for each zone, 2023 and 2024, in `data/weather_*.csv` (Open-Meteo, see section 7.2).
 - The HPC2N cluster log from the Parallel Workloads Archive (downloaded into `data/traces/`, see section 7).
 
 ### Results
@@ -93,6 +96,9 @@ Policies never see the future. They decide on a forecast issued at the time of t
 - **Persistence**: the same hour yesterday.
 - **Profile**: the average of each hour over the last 7 days, plus the latest hour's difference from its average, fading by 2% an hour.
 - **Learned**: one linear model per hour ahead (up to 60 h). Features are the profile, yesterday's value, the latest anomaly, the 24-hour anomaly and weekends. It is refitted every week on the last 8 weeks.
+- **Weather**: the learned forecast plus weather forecasts. For the target hour and for the hour "yesterday's value" comes from, it adds wind power (from the 100 m wind speed, through a simple turbine power curve), sunshine, and heating and cooling demand (degrees below 15 °C and above 22 °C). Each is the average over 4-5 points in the zone's main wind and solar areas.
+  - The weather comes from Open-Meteo's archive of past forecasts, not from observed weather. For an hour k hours ahead, the model uses the forecast issued one day before that hour (k ≤ 24), two days before (k ≤ 48) or three days before, so it only sees what was forecast at the time.
+  - These day-ahead forecasts are archived from mid-February 2024 for wind and from January 2024 for sun and temperature, except in Great Britain (wind and sun from early March) and Norway (wind from early March). Before that, the latest forecast run is used, which is close to the observed weather and so flatters the forecast. From March on, the two give errors within 0.5 points of each other (section 4.2), so the effect is small; still, the weather simulations start on March 1, 2024.
 - **Perfect** and **noisy** (10-30% error): for reference only.
 
 ### 3.4 Best possible schedule
@@ -180,12 +186,23 @@ With a perfect forecast, Hourly saves 7.7, 8.8, 13.2 and 12.1%, and Pausable 7.6
 
 Mean absolute error, as a % of each zone's mean (2024):
 
-| Zone | Persistence 6 h | Profile 6 h | Learned 6 h | Persistence 24 h | Profile 24 h | Learned 24 h |
+| Zone | Persistence 6 h | Profile 6 h | Learned 6 h | Weather 6 h | Persistence 24 h | Profile 24 h | Learned 24 h | Weather 24 h | Learned 48 h | Weather 48 h |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Germany | 21.7 | 12.7 | 12.5 | 11.7 | 21.7 | 20.5 | 20.4 | **15.0** | 25.1 | **16.3** |
+| France | 19.6 | 15.9 | 15.6 | 15.6 | 19.5 | 18.9 | 20.4 | 19.6 | 25.6 | 23.3 |
+| Great Britain | 32.7 | 18.8 | 18.8 | 16.8 | 32.7 | 30.4 | 30.9 | **22.1** | 35.8 | **25.2** |
+| California | 10.6 | 8.6 | 8.2 | 7.9 | 10.6 | 10.3 | 10.2 | 9.5 | 13.2 | 11.7 |
+
+From March 1, using the latest weather run for every hour (as if the weather were known) instead of the run issued the day before changes the error by at most 0.5 points at any horizon (`weather_check.csv`). On 2023, where only the latest run is archived, the weather forecast's error 24 h ahead is 14.4 / 19.7 / 20.0 / 7.5% (DE / FR / GB / CA), against 21.2 / 22.3 / 28.1 / 7.9% for the learned forecast.
+
+Does the better forecast save more carbon? March 1 to December 29, 2024 (each cell is CO2 saved / deadlines missed):
+
+| Zone | Hourly, learned | Hourly, weather | Pausable, learned | Pausable, weather | Hourly, perfect | Pausable, perfect |
 |---|---|---|---|---|---|---|
-| Germany | 21.7 | 12.7 | 12.5 | 21.7 | 20.5 | 20.4 |
-| France | 19.6 | 15.9 | 15.6 | 19.5 | 18.9 | 20.4 |
-| Great Britain | 32.7 | 18.8 | 18.8 | 32.7 | 30.4 | 30.9 |
-| California | 10.6 | 8.6 | 8.2 | 10.6 | 10.3 | 10.2 |
+| Germany | 6.0% / 2.9% | 6.5% / 2.9% | 5.9% / 1.4% | 6.4% / 1.4% | 7.9% / 2.9% | 7.8% / 1.4% |
+| France | 6.1% / 0.8% | 6.3% / 0.8% | 6.1% / 0.3% | 6.2% / 0.3% | 9.2% / 0.9% | 8.6% / 0.2% |
+| Great Britain | 10.4% / 1.7% | 11.6% / 1.7% | 10.6% / 0.6% | 11.8% / 0.6% | 13.4% / 1.8% | 13.4% / 0.7% |
+| California | 12.6% / 3.3% | 12.6% / 3.6% | 12.7% / 1.5% | 12.7% / 1.6% | 12.8% / 3.4% | 12.9% / 1.6% |
 
 How many past days the profile averages (error averaged over the four zones, and CO2 saved by Hourly):
 
@@ -198,11 +215,13 @@ How many past days the profile averages (error averaged over the four zones, and
 | 7 (default) | 6.1 | 14.0 | 17.3 | 20.0 | 18.4 | 4.7 / 4.9 / 8.9 / 11.8 |
 | 14 | 4.8 | 13.8 | 17.1 | 20.1 | 18.5 | 5.0 / 5.2 / 9.3 / 11.8 |
 
-Figures: `fig_forecast_accuracy.png`, `fig_forecast.png`, `fig_history.png`.
+Figures: `fig_forecast_accuracy.png`, `fig_forecast.png`, `fig_history.png`, `fig_weather.png`.
 
 **Findings**
 - **The profile forecast cuts the error 6 h ahead by 20-45%** (by over 40% in Germany and Great Britain) and adds up to 2 points of savings. A day ahead it is only slightly better than persistence. The gain is smallest in California, where yesterday is already a good guess.
-- **The learned forecast adds 0.7-1.3 points in Europe** and lowers misses slightly. It is better 1-6 h ahead but no better a day ahead, and it adds nothing in California. The length of its training window (4 weeks to a year) changes the error by under 1 point. Carbon history alone has little more to give; the remaining error is mostly weather.
+- **The learned forecast adds 0.7-1.3 points in Europe** and lowers misses slightly. It is better 1-6 h ahead but no better a day ahead, and it adds nothing in California. The length of its training window (4 weeks to a year) changes the error by under 1 point. Carbon history alone has little more to give.
+- **Weather forecasts fix the day-ahead error where wind and sun matter.** A day ahead they cut the error from 20.4% to 15.0% in Germany and from 30.9% to 22.1% in Great Britain, and two days ahead by a third. An hour ahead they change little, because the latest carbon values already show the current weather. France, where nuclear sets most of the carbon, gains under 1 point a day ahead; California, where yesterday is already a good guess, gains little.
+- **The better forecast saves more carbon where the error fell.** Weather adds 1.2 points in Great Britain (closing 41% of the gap to a perfect forecast), 0.4-0.5 in Germany (about a quarter of the gap), 0.1-0.2 in France and nothing in California. Missed deadlines are unchanged, and the average delay rises by under 0.1 h (0.3 h in France). France's remaining gap (3 points) is not weather: a perfect forecast still does much better there.
 - **Fewer days of history is worse in every zone**, and the error levels off at 7 days. Going to 14 days adds a significant but small 0.25 points.
 
 ### 4.3 Start now unless later is clearly cleaner (2024)
@@ -301,11 +320,13 @@ Every significant 2024 gain holds in 2023, with the same sign. Two small effects
 - Pausing costs 0.08-0.11 points of CO2, while still cutting misses by 1.3 points.
 - The profile forecast raises Carbon-Min's misses by 0.17 points.
 
+The start-now rule and the weather forecast were evaluated on 2024 only. For 2023, only the forecast error of the weather forecast is reported (section 4.2), since its day-ahead weather runs are not archived.
+
 Figure: `fig_holdout.png`.
 
 ### 4.7 Statistical significance
 
-Results are paired differences in percentage points, with 95% confidence intervals. Significance marks use Holm-adjusted p-values: * p < 0.05, ** p < 0.01, *** p < 0.001. The correction covers all comparisons of a metric, the trace ones included.
+Results are paired differences in percentage points (hours for delay), with 95% confidence intervals. Significance marks use Holm-adjusted p-values: * p < 0.05, ** p < 0.01, *** p < 0.001. The correction covers all comparisons of a metric, the trace, start-now and weather ones included.
 
 The synthetic-job comparisons are pooled over the four zones (20 pairs). The moving comparisons are in Europe (5 pairs).
 
@@ -318,7 +339,7 @@ The synthetic-job comparisons are pooled over the four zones (20 pairs). The mov
 | pause and resume vs not (perfect) | -0.11 [-0.22, -0.00] | -1.28 [-1.50, -1.06] *** |
 | best possible vs Pausable, learned (gap left) | +4.39 [3.92, 4.85] *** | -0.91 [-1.16, -0.65] *** |
 | best possible with vs without pausing | +0.11 [0.10, 0.12] *** | 0 |
-| 7 vs 1 days of history (Hourly) | +1.50 [0.97, 2.02] *** | +0.20 [0.09, 0.31] ** |
+| 7 vs 1 days of history (Hourly) | +1.50 [0.97, 2.02] *** | +0.20 [0.09, 0.31] * |
 | 14 vs 7 days of history (Hourly) | +0.25 [0.19, 0.32] *** | -0.03 [-0.08, 0.02] |
 | moving: region and time vs time only | +31.8 [31.7, 32.0] *** | +0.55 [0.44, 0.66] ** |
 | moving: realistic vs free transfers | -0.53 [-0.62, -0.44] ** | +1.09 [1.00, 1.20] *** |
@@ -333,12 +354,24 @@ The trace comparisons are pooled over 16 pairs (4 zones x 4 quarters), and the m
 | Pausable vs Hourly (learned) | +1.71 [0.87, 2.54] ** | -2.72 [-3.21, -2.23] *** |
 | Hourly, learned vs Carbon-Min, yesterday | +1.71 [1.15, 2.26] *** | -1.31 [-1.88, -0.74] ** |
 | best possible with vs without pausing | +3.63 [2.77, 4.48] *** | -0.12 [-0.24, -0.01] |
-| moving: region and time vs time only | +43.2 [35.6, 50.8] ** | +3.39 [1.63, 5.15] |
+| moving: region and time vs time only | +43.2 [35.6, 50.8] * | +3.39 [1.63, 5.15] |
+
+The start-now rule and the weather forecast, pooled over the four zones (20 pairs):
+
+| Comparison (2024) | CO2 saved | Missed deadlines | Average delay (h) |
+|---|---|---|---|
+| start now unless 5% cleaner vs always wait (Hourly) | +0.17 [0.05, 0.29] * | -0.43 [-0.49, -0.38] *** | -1.43 [-1.79, -1.07] *** |
+| start now unless 10% cleaner vs always wait (Hourly) | -0.40 [-0.78, -0.02] | -0.67 [-0.82, -0.52] *** | -2.54 [-3.12, -1.96] *** |
+| start now unless 10% cleaner vs always wait (Pausable) | -0.59 [-0.95, -0.24] * | -0.67 [-0.83, -0.52] *** | -2.27 [-2.86, -1.67] *** |
+| weather vs learned forecast (Hourly, from March 1) | +0.47 [0.26, 0.69] ** | +0.04 [-0.04, 0.13] | +0.09 [0.02, 0.16] * |
+| weather vs learned forecast (Pausable, from March 1) | +0.45 [0.20, 0.69] ** | +0.00 [-0.03, 0.04] | +0.10 [0.02, 0.17] |
 
 What the tests show:
 - Every improvement to the forecast or the scheduler is significant, though each adds under 1 point.
 - Pause and resume does not change the CO2 saved for synthetic jobs, but cuts missed deadlines by 1.2 points.
 - The improved scheduler is still 4.4 points short of the best possible.
+- A 5% start-now rule is significantly better on all three metrics. At 10% the delay and misses keep falling but the CO2 saved drops (significant per zone in Europe, while California gains).
+- The weather forecast's gain is significant pooled and in Germany, France and Great Britain; in California it is -0.06 points with Pausable (significant but negligible).
 - With only 4 quarters, most per-zone trace differences are not significant.
 - Some per-zone results differ in sign from the pooled ones. For example, pausing saves slightly less carbon in Germany and France and slightly more in Great Britain and California.
 
@@ -357,13 +390,14 @@ Per-zone results are in `results/eval/stats_tests.csv` and `results/eval_2023/st
 - **Trace replay.** Rounding run times up to whole hours makes the real log busier than it was. Deadlines are invented, because logs do not record them. Only one log (HPC2N) has been tested.
 - **The bound on busy clusters.** On the real log, the best possible schedule lets a job start as late as FIFO would when no on-time start exists. It is still a valid lower bound on emissions for that lateness, but it misses some deadlines (2.9%).
 - **Statistics.** Pooled tests treat zones as independent, although they share the same jobs. Trace results rest on only 4 quarters.
-- **Forecast inputs.** The forecasts use only past carbon intensity, with no weather data.
+- **Forecast inputs.** The weather forecast uses 4-5 points per zone and a generic turbine power curve, not the actual plant locations and capacities. Before March 2024 (and for all of 2023) its weather inputs come from the latest forecast run, which is closer to the observed weather than a real forecast. It has not been tried with real jobs or when moving jobs between regions.
+- **Start-now rule.** The 5% value was chosen on 2024 and has not been checked on 2023.
 
 ---
 
 ## 6. Future work
 
-- Use weather forecasts (wind, sun) in the learned forecast. Carbon history alone has little more to give.
+- Use the weather forecast and the start-now rule for real jobs and when moving jobs between regions, and check both on 2023.
 - Give job types different power draws (for example GPU-heavy ML jobs).
 - Use marginal carbon intensity where it is available.
 - Run sensitivity sweeps over the assumed parameters (data sizes, resume cost, slack).
@@ -386,6 +420,8 @@ This installs time zone data (needed on Windows), matplotlib for figures, scipy 
 **Great Britain** (NESO, no key): ``python fetch_uk_carbon.py 2024``
 
 This downloads NESO's [Historic GB Generation Mix](https://www.neso.energy/data-portal/historic-generation-mix) and writes `data/uk_2024_hourly.csv` (hourly gCO2/kWh, UTC). Several years can be given at once.
+
+**Weather forecasts** (Open-Meteo, no key): ``python fetch_weather.py`` writes `data/weather_<ZONE>_<year>.csv` for every zone in 2023 and 2024 (or `--zones DE GB --years 2024`). It takes a few minutes per file. Only the `weather` forecast needs these files.
 
 The scored days need complete carbon data. In zones east of UTC, the first local day of a file starts before the data does, so start from the second day.
 
@@ -416,7 +452,7 @@ This runs every experiment over the four zones for the full year with 5 seeds. I
 | `forecast` | perfect, noisy (10/20/30% error), profile, learned and persistence forecasts | `fig_forecast.png` |
 | `load` | 50 to 175 jobs per day, Carbon-Min and Hourly | `fig_load.png` |
 | `improve` | profile and learned forecasts, hour-by-hour scheduling and pause and resume, alone and together (Hourly and Pausable reserve no cores) | `fig_improve.png` |
-| `accuracy` | no simulation: forecast error by hours ahead, persistence vs profile vs learned | `fig_forecast_accuracy.png` |
+| `accuracy` | no simulation: forecast error by hours ahead, persistence vs profile vs learned vs weather; also, from March 1, the weather forecast with day-ahead vs latest weather runs (`weather_check.csv`) | `fig_forecast_accuracy.png` |
 | `history` | how many past days the profile forecast averages (1 to 14): forecast error and the Hourly policy's savings | `fig_history.png` |
 | `bound` | the best possible schedule, with and without pausing (a few minutes per solve) | added to `fig_improve.png` |
 | `spatial` | moving flexible jobs between regions with realistic transfer costs: Europe, all four, Europe with Norway and Poland, Poland with Norway | `fig_spatial.png` |
@@ -426,6 +462,7 @@ This runs every experiment over the four zones for the full year with 5 seeds. I
 | `trace` | real jobs (HPC2N log, 360 cores): the policies and forecasts of `improve`, and slack = the real queue wait | `fig_trace.png` |
 | `trace_bound` | the best possible schedule for the real jobs, with and without pausing | added to `fig_trace.png` |
 | `trace_spatial` | moving the real jobs between Germany, France and Great Britain (each replays a different week), with and without pausing | `fig_trace_spatial.png` |
+| `weather` | Hourly and Pausable with the learned and weather forecasts (and perfect, for reference), March 1 to Dec 29 | `fig_weather.png` |
 | `startnow` | the start-now rule: Hourly and Pausable (learned forecast) wait only for a window at least 0, 2, 5, 10 or 20% cleaner | `fig_startnow.png` |
 | `stats` | no simulation: paired significance tests from the saved runs (also `python significance.py [folder]`) | `stats_tests.csv` |
 | `summary` | figures only: the whole story per zone, savings against misses, 2023 vs 2024 | `fig_headline.png`, `fig_tradeoff.png`, `fig_holdout.png` |
@@ -461,7 +498,7 @@ Options:
 - `--days N`: consecutive days to score (default 1).
 - `--warmup N`: unscored days simulated first (default 1).
 - `--tz ZONE`: time zone of job arrivals, e.g. `Europe/Berlin`.
-- `--forecast persistence|profile|learned|perfect|noisy`: what the policies see (default `persistence`). `--forecast-error 0.1` sets the relative error for `noisy`.
+- `--forecast persistence|profile|learned|weather|perfect|noisy`: what the policies see (default `persistence`). `weather` needs the zone's weather file (section 7.2). `--forecast-error 0.1` sets the relative error for `noisy`.
 - `--policies P ...`: policies to compare with FIFO (default `Threshold Carbon-Min Hourly Pausable`).
 - `--trace SWF`, `--trace-slack stretch|wait`, `--trace-stretch X`: real jobs from a Parallel Workloads Archive log. `NUM_JOBS` and `--slack` are then ignored.
 - `--slack tight|realistic|HOURS`: how long jobs may wait (default `tight`, the original values), or the same number of hours for every job.
@@ -481,7 +518,7 @@ The `tight` slack profile (the original values) gives Web 0-1 h, IoT 1 h, DataAn
 ``streamlit run app.py``
 
 This opens a browser page with three tabs:
-- **One region:** pick a zone, dates, workload (synthetic or the HPC2N log), forecast and cores. The tab shows:
+- **One region:** pick a zone, dates, workload (synthetic or the HPC2N log), forecast (including weather, if its files are downloaded), cores and the start-now rule. The tab shows:
   - each policy's CO₂ saved and missed deadlines, and the best possible schedule;
   - when FIFO and a chosen policy run the work, against the carbon curve;
   - savings by job type;
@@ -494,7 +531,7 @@ Runs of up to a week take a few seconds, and results are cached.
 ### 7.7 Tests
 ``python -m pytest``
 
-The 190 tests in `tests/` cover:
+The 204 tests in `tests/` cover:
 - **policies:** the cleanest window, deadlines, reserved cores, and never using more cores than exist;
 - **job generator:** fixed output for a fixed seed, and slack ranges;
 - **forecasts:** none looks at the future, and the profile is exact for a repeating day;
@@ -503,6 +540,8 @@ The 190 tests in `tests/` cover:
 - **the bounds:** including a congested queue;
 - **moving costs:** they lower the saving, and prohibitive costs keep jobs home;
 - **learned forecast:** no look-ahead, and it learns a weekly pattern;
+- **weather forecast:** it learns carbon from the wind, uses only the weather run issued ahead (falling back to the latest run where that is missing), never sees future carbon, and finds its weather file;
+- **start-now rule:** a job waits only for a clearly cleaner window, and starts at the first free hour otherwise;
 - **trace loading:** SWF parsing, weekday and hour mapping, rounding, and slack rules;
 - **significance tests;**
 - **multi-core jobs, time zones and daylight saving, and whole simulation runs.**
@@ -517,3 +556,4 @@ The 190 tests in `tests/` cover:
 - Dror G. Feitelson, Dan Tsafrir and David Krakov. "Experience with using the Parallel Workloads Archive". *Journal of Parallel and Distributed Computing* 74(10), pp. 2967-2982, October 2014. [Archive](https://www.cs.huji.ac.il/labs/parallel/workload/)
 - The HPC2N workload log was graciously provided by Ake Sandgren (HPC2N, Umeå University); Michael Jack is credited with getting it to the archive. [Log page](https://www.cs.huji.ac.il/labs/parallel/workload/l_hpc2n/index.html)
 - Carbon intensity data: [Electricity Maps](https://www.electricitymaps.com) and NESO's [Historic GB Generation Mix](https://www.neso.energy/data-portal/historic-generation-mix).
+- Weather forecasts: [Open-Meteo](https://open-meteo.com) Previous Runs API (archived forecasts, CC BY 4.0).
