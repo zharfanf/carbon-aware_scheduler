@@ -1,7 +1,28 @@
-Carbon-aware scheduler
+# Carbon-aware workloads scheduler
 
-## Goal 
-Provide scheduler that is carbon aware to minimize carbon emissions while still meeting jobs' delay requirement
+Gautham Iyer, Dylan Nguyen, Soliyana Shikur, Faishal Zharfan
+
+## Goal
+Reduce the carbon emissions of deferrable batch jobs by running them when the grid is cleaner, while still meeting each job's deadline. The research question is **how much carbon temporal shifting can save once the evaluation is realistic (forecasts instead of foresight, real grids, a full year, contention for cores), and what the savings cost in delay and missed deadlines.**
+
+Working hypothesis (stated for the model in this repository, not for production systems): a scheduler that re-plans every hour on a forecast saves roughly 5-12% of emissions against immediate execution on four grids, much less than naive evaluations suggest, with fewer missed deadlines than a scheduler that decides once on arrival.
+
+## Repository layout
+| Path | What it is |
+|---|---|
+| `simulator.py` | Simulation core and command-line entry point (`simulate`, `summarize`) |
+| `scheduler.py` | Policies: FIFO, Threshold, Carbon-Min, Hourly, Pausable |
+| `generate_jobs.py` | Synthetic job generator (five job types, slack profiles) |
+| `check_classes.py` | Sanity check of the generator's job types against the post-hoc classifier (the classifier must not change) |
+| `traces.py` | Replays real jobs from a Parallel Workloads Archive log |
+| `learned.py` | Learned carbon forecast (refitted weekly, never sees the future) |
+| `optimal.py` | Best possible schedule (linear program), a lower bound on emissions |
+| `spatial.py` | Moving flexible jobs between regions, with transfer costs |
+| `evaluate.py` | Every experiment for the report, with tables and figures |
+| `significance.py` | Paired significance tests over the saved runs |
+| `extra_eval.py` | Block-bootstrap intervals, paired policy comparisons, monthly and per-job-type breakdowns |
+| `fetch_electricitymaps.py`, `fetch_uk_carbon.py` | Download hourly carbon intensity |
+| `data/`, `results/`, `tests/` | Carbon CSVs and traces; saved outputs; pytest suite |
 
 ## Current progress
 Carbon intensity comes from real hourly data (Electricity Maps for Germany, France, California, Norway and Poland; NESO for Great Britain) or a built-in synthetic curve. Jobs are synthetic by default, or real jobs from a cluster log (Parallel Workloads Archive). Five policies are compared: FIFO (baseline), Threshold, Carbon-Min, Hourly (Carbon-Min re-planned every hour) and Pausable (Hourly, with pause and resume).
@@ -77,6 +98,60 @@ Paired tests from `python significance.py` (pooled over the four zones, 20 pairs
 
 Every improvement to the forecast or the scheduler is significant, though each is under 1 point. Pause and resume does not change the CO2 saved but cuts missed deadlines by 1.2 points. A 14-day profile is significantly better than 7 days, but only by 0.25 points. The comparisons with the bound, the spatial improvements and the trace are added when those runs finish.
 
+#### Policy comparison with confidence intervals (`extra_eval.py`)
+Full year 2024, 3 seeds, profile forecast, 16 cores, realistic slack. Intervals are 95% block bootstrap over weeks, so they reflect week-to-week variation of the grid and not only the job seeds. (`evaluate.py` uses 5 seeds, so its figures differ by about 0.1 point.)
+
+| Zone | Policy | CO2 saved vs FIFO | Missed | Mean delay | p95 delay |
+|---|---|---|---|---|---|
+| Germany | Threshold | 4.5% [3.6, 5.5] | 5.8% | 6.1 h | 22 h |
+| | Carbon-Min | 4.8% [3.9, 5.8] | 6.2% | 7.6 h | 26 h |
+| | Hourly | 4.7% [3.7, 5.7] | 3.2% | 8.8 h | 37 h |
+| France | Threshold | 3.7% [3.1, 4.3] | 1.4% | 5.0 h | 16 h |
+| | Carbon-Min | 3.9% [3.1, 4.6] | 1.6% | 6.9 h | 34 h |
+| | Hourly | 4.9% [4.1, 5.7] | 0.9% | 7.7 h | 37 h |
+| Great Britain | Threshold | 7.3% [6.4, 8.2] | 3.0% | 5.4 h | 20 h |
+| | Carbon-Min | 7.6% [6.7, 8.5] | 3.3% | 7.2 h | 33 h |
+| | Hourly | 8.9% [7.8, 10.0] | 1.9% | 8.0 h | 36 h |
+| California | Threshold | 10.0% [9.1, 11.0] | 6.6% | 6.6 h | 22 h |
+| | Carbon-Min | 10.6% [9.7, 11.6] | 7.3% | 7.7 h | 25 h |
+| | Hourly | 11.7% [10.7, 12.8] | 3.5% | 8.9 h | 40 h |
+
+**Paired differences** (same weeks and jobs, so grid conditions cancel; percentage points, 95% intervals, * = interval excludes 0):
+
+| Zone | Hourly - Carbon-Min, CO2 saved | Hourly - Carbon-Min, missed | Carbon-Min - Threshold, CO2 saved |
+|---|---|---|---|
+| Germany | -0.12 [-0.32, +0.07] | -2.97 [-3.29, -2.64] * | +0.31 [+0.11, +0.50] * |
+| France | +1.06 [+0.83, +1.31] * | -0.71 [-0.99, -0.43] * | +0.18 [-0.22, +0.55] |
+| Great Britain | +1.29 [+0.92, +1.64] * | -1.45 [-1.72, -1.17] * | +0.28 [-0.06, +0.67] |
+| California | +1.08 [+0.86, +1.31] * | -3.82 [-4.03, -3.60] * | +0.59 [+0.40, +0.80] * |
+
+- **Re-planning every hour is what helps.** Hourly misses fewer deadlines than Carbon-Min in every zone and saves about 1 point more in France, Great Britain and California; in Germany the savings are equal. Carbon-Min beats the simple Threshold policy by only 0.2-0.6 points, and misses slightly more deadlines than it in every zone.
+- **Hourly pays for this in delay:** mean 8-9 h against 5-7 h for Threshold. Per extra hour of delay, Threshold saves the most carbon (about 1.0 g in Germany and 1.2 g in California per extra job-hour).
+- 12 paired tests per metric are run without multiple-comparison correction; treat intervals that barely clear zero (Germany Carbon-Min vs Threshold, France Carbon-Min vs Threshold misses) with caution.
+
+**Seasonality (Hourly, CO2 saved vs FIFO by month, 2024):**
+
+| Month | DE | FR | GB | CA |
+|---|---|---|---|---|
+| Jan | 1.8 | 3.7 | 7.7 | 7.0 |
+| Feb | 3.2 | 3.6 | 9.1 | 10.7 |
+| Mar | 4.9 | 3.8 | 8.0 | 12.4 |
+| Apr | 6.0 | 3.8 | 7.2 | 16.5 |
+| May | 7.3 | 5.6 | 6.4 | 16.8 |
+| Jun | 8.1 | 5.2 | 5.6 | 16.1 |
+| Jul | 9.4 | 7.1 | 8.2 | 10.4 |
+| Aug | 10.0 | 6.3 | 8.8 | 13.6 |
+| Sep | 4.3 | 6.0 | 9.9 | 12.1 |
+| Oct | 3.2 | 8.1 | 12.6 | 11.0 |
+| Nov | 1.7 | 6.4 | 10.9 | 12.0 |
+| Dec | 0.9 | 3.1 | 10.0 | 9.1 |
+
+The solar-heavy grids (Germany, California) save most in spring and summer; wind-heavy Great Britain saves most in autumn and winter. Germany's annual 4.7% hides a range from 0.9% to 10.0%, so a single day or month is a poor basis for a claim.
+
+**Grid variability.** Zones ordered by mean daily range of carbon intensity (California 0.83, Great Britain 0.77, Germany 0.57, France 0.47) match the order of Carbon-Min and Threshold savings; the coefficient of variation does not (France is highest at 0.50 but saves least), because it includes slow seasonal swings that 24-48 h of slack cannot use. With four zones this is consistent with, not proof of, the explanation.
+
+**Who saves the carbon (by job type).** DataAnalytics, Multimedia and ML are 59-64% of FIFO emissions and carry nearly all of the savings; IoT saves under 1.2% and Web is flat or negative. So about 40% of emissions cannot be shifted. Web jobs (no slack) miss 4-21% of deadlines under Carbon-Min and 2-10% under Hourly, because flexible jobs crowd into the clean hours. Under Hourly, ML jobs save less than under Carbon-Min and are slightly worse than FIFO in Germany (-2.2%) and California (-3.9%), while DataAnalytics provides 89% and 93% of the saving there. This is not yet explained (see Known issues).
+
 #### Latest additions
 The forecast-error numbers below are final (full years 2024 and 2023). The others are **preliminary**: they come from short test runs (2-4 weeks, 1-2 seeds) and will be replaced by the full-year run.
 
@@ -115,9 +190,21 @@ Preliminary findings:
 
 Carbon intensity is the average, not the marginal, so these are estimates for this model.
 
+### Known issues and open questions
+- **Hourly on ML jobs.** Hourly is worse than FIFO on ML jobs in Germany and California but better than Carbon-Min elsewhere; cause unknown. Candidates: planning tightest deadlines first leaves ML the dirtier windows, or re-planning beyond the forecast's useful 24 h horizon drifts jobs later.
+- **Urgent jobs are displaced.** Flexible jobs that start in clean hours hold cores, so Web jobs (no slack) miss deadlines. FIFO's per-type miss rate is not yet recorded as a baseline.
+- **Baselines are incomplete.** No Random-deferral baseline; the Threshold percentile is fixed at 30 and not swept; Carbon-Min is close to the Wait AWhile policy of Wiesner et al. but not an exact reimplementation.
+- **Preliminary numbers.** Everything under "Latest additions" except the forecast-error tables comes from short runs (2-4 weeks, 1-2 seeds) and must be replaced by full-year runs before it is quoted.
+- **Zone pooling.** `significance.py` pools zones as independent pairs, but zones share job seeds; pooled p-values are indicative only.
+
+### Limitations of the model
+Average (not marginal) carbon intensity; constant 0.1 kW per core and no idle or embodied carbon; hourly resolution and run times rounded up to whole hours; synthetic job mix and slack values taken from the literature, not measured; assumed data sizes for moving jobs; one real trace (HPC2N, 2002-2006); forecast settings tuned on 2024 (2023 is the hold-out).
+
 ### Next steps
+- Run the Random baseline and a Threshold percentile sweep; add FIFO to the per-type table.
+- Diagnose Hourly on ML jobs; stop Hourly from postponing jobs for tiny forecast gains (start now unless later is clearly cleaner).
+- Replace the preliminary results with full-year runs.
 - Use weather forecasts (wind, sun) in the learned forecast; carbon history alone has little more to give.
-- Stop Hourly from postponing jobs for tiny forecast gains (start now unless later is clearly cleaner).
 - Give job types different power draws (e.g. GPU-heavy ML jobs).
 
 ## Getting carbon data
@@ -194,6 +281,17 @@ This runs every experiment over the four zones for the full year with 5 seeds (a
 | `timeline` | figure only: two days in California, when each policy runs jobs | `fig_timeline.png` |
 
 **Significance.** Configurations are compared on paired runs: the same seed (or, for the trace, quarter) and zone give both the same jobs and carbon, so only the policy or setting differs. For each comparison, `stats` reports the mean difference in percentage points with a 95% confidence interval and a two-sided paired t-test, per zone (5 pairs) and pooled over zones (20 pairs), with p-values Holm-adjusted for the number of comparisons. Pooling treats zones as independent, which they are not quite (same jobs, different carbon), so pooled p-values are indicative.
+
+**Extra analysis (`extra_eval.py`).** Runs the simulator directly and writes `results/extra/`:
+
+``python extra_eval.py --policies Threshold Carbon-Min Hourly`` (full year, 3 seeds; add `--quick` for 28 days, `--threshold-sweep` for a Threshold percentile sweep; Pausable is slow, so leave it out for quick looks)
+
+| Output | Content |
+|---|---|
+| `headline.csv` | Saving vs FIFO with a 95% block-bootstrap interval (weekly blocks), missed deadlines, mean and p95 delay, grams saved per extra hour of delay, grid variability |
+| `paired.csv` | Policy-vs-policy differences in saving and missed deadlines with paired block-bootstrap intervals |
+| `monthly.csv` | Saving by month and zone |
+| `by_type.csv` | Saving, share of emissions and missed deadlines per job type |
 
 `fig_daily_profile.png` shows the average daily carbon curve in each zone. Savings are against FIFO on the same jobs; error bars and `_sd` columns are the standard deviation over seeds.
 
