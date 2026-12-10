@@ -16,7 +16,9 @@ Experiments (each varies one thing from BASE, in every zone):
   load      jobs per day, i.e. how busy the cores are (Carbon-Min and Hourly)
   improve   the profile and learned forecasts, hour-by-hour scheduling, and
             pause and resume (Pausable), alone and together
-  accuracy  forecast error by hours ahead (no simulation)
+  accuracy  forecast error by hours ahead (no simulation); also, from
+            March 1, the weather forecast with day-ahead runs against the
+            latest run (weather_check.csv)
   history   how many past days the profile forecast averages (1 to 14):
             forecast error, and the Hourly policy's savings
   bound     the best possible schedule, from a linear program that knows the
@@ -27,6 +29,11 @@ Experiments (each varies one thing from BASE, in every zone):
   spatial_improve  moving jobs in Europe with the profile, learned and perfect
             forecasts, with and without pause and resume
   spatial_history  moving jobs in Europe, profile forecast averaging 1 to 14 days
+  startnow  the start-now rule: Hourly and Pausable (learned forecast) wait
+            only for a window forecast to be 2-20% cleaner than now
+  weather   the learned forecast with and without weather forecasts (wind,
+            sun, temperature; fetch_weather.py), Hourly and Pausable, from
+            March 1 (when day-ahead weather runs are archived) to Dec 29
   trace     real jobs (HPC2N log, Parallel Workloads Archive; see traces.py):
             the policies and forecasts of `improve`, and slack = real wait
   trace_bound    the best possible schedule for the real jobs
@@ -66,7 +73,8 @@ from statistics import mean, stdev
 from zoneinfo import ZoneInfo
 
 from generate_jobs import DEFAULT_MIX, WORKLOAD_TYPES
-from simulator import Config, Forecast, read_carbon_csv, simulate, summarize
+from simulator import (Config, Forecast, read_carbon_csv, simulate, summarize,
+                       weather_file, weather_series)
 
 ZONES = {
     "DE": ("Germany", "data/em_DE_{year}_hourly.csv"),
@@ -99,6 +107,9 @@ TRACE_REGION_OFFSET = 7  # days between the parts of the log each region replays
 BOUND_WORKERS = 3                           # each LP needs a few GB of memory
 MOVECOST_SET = "Europe"                     # regions in the movecost experiment
 HISTORY_DAYS = (1, 2, 3, 5, 7, 14)          # profile lengths in the history experiment
+MIN_GAINS = (0, 2, 5, 10, 20)               # start-now rule, % cleaner to wait for
+WEATHER_FROM = (3, 1)                       # day-ahead weather runs archived from Mar 1
+WEATHER_WARMUP = 14                         # so the learned models have 2 weeks
 
 
 def zone_file(zone, year):
@@ -133,8 +144,20 @@ def utilisation(num_jobs, cores):
 # Each setting: (label, x value for plots, series, Config changes from BASE).
 # In bar charts, a series naming a policy picks that policy's results;
 # otherwise Carbon-Min is shown.
+def weather_window(base):
+    """(first day, days) of the weather experiment: from WEATHER_FROM, or
+    the base days if they end before it (as with --quick)."""
+    first = date(base.day.year, *WEATHER_FROM)
+    skip = (first - base.day).days
+    if skip <= 0 or base.days - skip < 7:
+        return base.day, base.days
+    return first, base.days - skip
+
+
 def experiments(base):
     slack_days = max(1, base.days - 7)   # leave room for a week of slack
+    w_day, w_days = weather_window(base)
+    w = dict(day=w_day, days=w_days, warmup=WEATHER_WARMUP)
     return {
         "pitfalls": [
             ("Naive", 0, "", dict(tz="UTC", forecast="perfect",
@@ -223,6 +246,21 @@ def experiments(base):
                         ("Best possible, pausing", 8, "Optimal", dict(policies=()))],
         "trace_spatial": [(label, i, "", dict(forecast="learned"))
                           for i, label in enumerate(("learned", "learned, pausing"))],
+        # series names the policy; x is the minimum gain in %.
+        "startnow": [(f"{policy}, {g}%", g, policy,
+                      dict(forecast="learned", min_gain=g / 100, policies=(policy,)))
+                     for policy in ("Hourly", "Pausable") for g in MIN_GAINS],
+        "weather": [
+            ("Hourly, learned", 0, "Hourly", dict(forecast="learned", policies=("Hourly",), **w)),
+            ("Hourly, weather", 1, "Hourly", dict(forecast="weather", policies=("Hourly",), **w)),
+            ("Pausable, learned", 2, "Pausable",
+             dict(forecast="learned", policies=("Pausable",), **w)),
+            ("Pausable, weather", 3, "Pausable",
+             dict(forecast="weather", policies=("Pausable",), **w)),
+            ("Hourly, perfect", 4, "Hourly", dict(forecast="perfect", policies=("Hourly",), **w)),
+            ("Pausable, perfect", 5, "Pausable",
+             dict(forecast="perfect", policies=("Pausable",), **w)),
+        ],
     }
 
 
@@ -252,6 +290,10 @@ DESCRIPTIONS = {
                      "region and time",
     "movecost": "moving jobs in Europe: free, realistic (1 h, 1x data) and "
                 "heavy (3 h, 5x data) transfers",
+    "startnow": "start-now rule: wait only for a window forecast to be at least "
+                "x% cleaner (learned forecast, no reserve)",
+    "weather": "learned forecast with and without weather forecasts "
+               "(from March 1)",
 }
 
 
@@ -395,23 +437,46 @@ def print_table(exp, summary):
 
 # ------------------------------------------------------------------ accuracy
 
-def forecast_accuracy(zones, year, methods=("persistence", "profile", "learned"),
-                      profile_days=None):
+# Forecasts in the accuracy table. "weather, latest run" uses the latest
+# weather run for every hour ahead, as if the weather were known: it shows
+# how much using it where day-ahead runs are missing flatters the forecast.
+ACCURACY_METHODS = ("persistence", "profile", "learned", "weather")
+WEATHER_LATEST = "weather, latest run"
+
+
+def forecast_accuracy(zones, year, methods=ACCURACY_METHODS, profile_days=None,
+                      since=None):
     """Mean absolute error of each forecast by hours ahead, over a year, as a
     percentage of the zone's mean carbon intensity. A forecast is issued at
-    every hour from the 8th day on (so the profile has a week of history)."""
+    every hour from the 8th day on (so the profile has a week of history),
+    or from the date `since`. Weather forecasts are left out of a zone with
+    no weather file."""
     rows = []
     for zone in zones:
-        by_hour = read_carbon_csv(zone_file(zone, year))
+        path = zone_file(zone, year)
+        by_hour = read_carbon_csv(path)
         hours = sorted(by_hour)
         actual = [by_hour[t] for t in hours]
         tz = ZoneInfo(ZONE_TZ[zone])
         weekend = [t.astimezone(tz).weekday() >= 5 for t in hours]
         level = mean(actual)
+        wpath = weather_file(path)
+        weather = weather_series(wpath, hours) if os.path.exists(wpath) else None
+        first = 24 * 7
+        if since:
+            start = datetime(since.year, since.month, since.day, tzinfo=timezone.utc)
+            first = max(first, next(i for i, t in enumerate(hours) if t >= start))
         for method in methods:
-            f = Forecast(actual, method, weekend=weekend, profile_days=profile_days)
+            if method in ("weather", WEATHER_LATEST) and weather is None:
+                continue
+            if method == WEATHER_LATEST:
+                f = Forecast(actual, "weather", weekend=weekend, weather=weather,
+                             lead_matched=False)
+            else:
+                f = Forecast(actual, method, weekend=weekend, profile_days=profile_days,
+                             weather=weather)
             err = [0.0] * ACCURACY_LEADS
-            issues = range(24 * 7, len(actual) - ACCURACY_LEADS)
+            issues = range(first, len(actual) - ACCURACY_LEADS)
             for t in issues:
                 ahead = f.at(t)[t:t + ACCURACY_LEADS]
                 for k in range(ACCURACY_LEADS):
@@ -446,12 +511,12 @@ def print_history(rows):
 def print_accuracy(rows):
     print("\naccuracy: mean absolute forecast error, % of the zone's mean")
     leads = (1, 6, 12, 24, 48)
-    print(f"  {'zone':6s} {'method':12s}" + "".join(f"{f'{h} h':>8s}" for h in leads))
+    print(f"  {'zone':6s} {'method':20s}" + "".join(f"{f'{h} h':>8s}" for h in leads))
     for zone in dict.fromkeys(r["zone"] for r in rows):
         for method in dict.fromkeys(r["method"] for r in rows):
             got = {r["hours_ahead"]: r["mae_pct"]
                    for r in pick(rows, zone=zone, method=method)}
-            print(f"  {zone:6s} {method:12s}" + "".join(f"{got[h]:8.1f}" for h in leads))
+            print(f"  {zone:6s} {method:20s}" + "".join(f"{got[h]:8.1f}" for h in leads))
 
 
 # ------------------------------------------------------------------- figures
@@ -621,6 +686,35 @@ def fig_spatial_improve(plt, summary, path, title=None):
     axes[0].legend(fontsize=8, loc="upper left")
     axes[0].set_title(title or f"Moving jobs ({MOVECOST_SET}, realistic transfer "
                       "costs): forecast and pause and resume", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_startnow(plt, summary, path):
+    """Savings and delay against the start-now rule's minimum gain."""
+    policies = [p for p in ("Hourly", "Pausable") if pick(summary, series=p)]
+    fig, axes = plt.subplots(3, len(policies), figsize=(4.6 * len(policies), 7.6),
+                             sharex=True, sharey="row", squeeze=False)
+    for col, policy in enumerate(policies):
+        for row, (metric, ylabel) in enumerate((
+                ("saving_pct", "CO₂ saved vs FIFO (%)"),
+                ("miss_pct", "deadlines missed (%)"),
+                ("avg_delay_h", "average delay (h)"))):
+            ax = axes[row][col]
+            zone_lines(ax, summary, "x", metric, policy=policy, label_end=False,
+                       series=policy)
+            ax.set_xticks(list(MIN_GAINS))
+            if col == 0:
+                ax.set_ylabel(ylabel)
+        axes[0][col].set_title(f"{policy}, learned forecast")
+        axes[2][col].set_xlabel("wait only if later is at least x% cleaner")
+        axes[1][col].set_ylim(bottom=0)
+        axes[2][col].set_ylim(bottom=0)
+    # The Pausable misses panel is empty at the top: the legend goes there.
+    axes[1][-1].legend(*axes[1][0].get_legend_handles_labels(), fontsize=8,
+                       loc="upper right")
+    fig.suptitle("Start now unless a later window is clearly cleaner", fontsize=11)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -1117,6 +1211,17 @@ def make_figures(out, base, exps):
     if s:
         fig_spatial_history(plt, s, os.path.join(out, "fig_spatial_history.png"))
 
+    s = load("startnow") if "startnow" in exps else None
+    if s:
+        fig_startnow(plt, s, os.path.join(out, "fig_startnow.png"))
+
+    s = load("weather") if "weather" in exps else None
+    if s:
+        w_day, w_days = weather_window(base)
+        bars_per_zone(plt, s, "Weather forecasts in the learned forecast "
+                      f"({w_day:%b %d} to {w_day + timedelta(days=w_days - 1):%b %d})",
+                      os.path.join(out, "fig_weather.png"))
+
     if "summary" in exps:
         summary_figures(plt, out, base)
 
@@ -1136,7 +1241,8 @@ def make_figures(out, base, exps):
         zones = [z for z in ZONE_STYLE if pick(rows, zone=z)]
         styles = {"persistence": ("#257de0", "-", "yesterday (persistence)"),
                   "profile": ("#f47230", "-", "profile"),
-                  "learned": ("#00b894", "-", "learned")}
+                  "learned": ("#00b894", "-", "learned"),
+                  "weather": ("#f2a600", "-", "learned + weather")}
         fig, axes = plt.subplots(1, len(zones), figsize=(2.6 * len(zones), 2.9),
                                  squeeze=False)
         for ax, zone in zip(axes[0], zones):
@@ -1203,6 +1309,12 @@ def main():
             if not os.path.exists(zone_file(zone, args.year)):
                 sys.exit(f"error: missing {zone_file(zone, args.year)}; see "
                          f"README for how to download it")
+        if set(args.only) & {"weather", "accuracy"}:
+            missing = [weather_file(zone_file(z, args.year)) for z in args.zones
+                       if not os.path.exists(weather_file(zone_file(z, args.year)))]
+            if missing and "weather" in args.only:
+                sys.exit(f"error: missing {', '.join(missing)}; run "
+                         f"python fetch_weather.py")
         if set(args.only) & set(TRACE_EXPS) and not os.path.exists(TRACE_FILE):
             sys.exit(f"error: missing {TRACE_FILE}; see README, \"Real job "
                      f"traces\", for how to download it")
@@ -1215,6 +1327,14 @@ def main():
             rows = forecast_accuracy(args.zones, args.year)
             write_csv(os.path.join(args.out, "forecast_accuracy.csv"), rows)
             print_accuracy(rows)
+            # Only from WEATHER_FROM on are day-ahead weather runs archived.
+            rows = forecast_accuracy(args.zones, args.year,
+                                     ("learned", "weather", WEATHER_LATEST),
+                                     since=date(args.year, *WEATHER_FROM))
+            if rows:
+                write_csv(os.path.join(args.out, "weather_check.csv"), rows)
+                print("\nFrom " + f"{date(args.year, *WEATHER_FROM):%b %d}:", end="")
+                print_accuracy(rows)
         if "history" in args.only:
             rows = history_accuracy(args.zones, args.year)
             write_csv(os.path.join(args.out, "history_accuracy.csv"), rows)

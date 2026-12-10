@@ -18,7 +18,7 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 from evaluate import REGION_SETS, TRACE_FILE, TRACE_REGION_OFFSET, ZONE_TZ, ZONES
-from simulator import POLICIES, Config, simulate, summarize
+from simulator import POLICIES, Config, simulate, summarize, weather_file
 
 # ------------------------------------------------------------------ styling
 # Reference dataviz palette: categorical hues in fixed order, text in inks.
@@ -39,6 +39,7 @@ FORECAST_NOTES = {
     "persistence": "same hour yesterday",
     "profile": "average of the last 7 days, corrected by the latest hour",
     "learned": "linear model refitted weekly (needs 2 weeks of history)",
+    "weather": "learned, plus wind, sun and temperature forecasts",
     "perfect": "knows the future (reference only)",
 }
 MODE_NAMES = {"home": "Time only", "space": "Region only", "both": "Region and time"}
@@ -69,10 +70,10 @@ def available(zone, year):
 
 
 def make_config(zone, year, start, days, jobs, cores, slack, forecast, seed, use_trace,
-                reserve):
+                reserve, min_gain=0.0):
     cfg = Config(num_jobs=jobs, carbon=zone_file(zone, year), day=start, days=days,
                  cores=cores, slack=slack, forecast=forecast, seed=seed,
-                 tz=ZONE_TZ[zone], reserve=reserve)
+                 tz=ZONE_TZ[zone], reserve=reserve, min_gain=min_gain)
     if use_trace:
         cfg = replace(cfg, num_jobs=1, trace=TRACE_FILE,
                       trace_skip_days=(start - date(year, 1, 1)).days)
@@ -145,14 +146,24 @@ else:
     cores = st.sidebar.slider("Cores", 4, 64, 16)
     slack = st.sidebar.radio("Slack", ["realistic", "tight"], horizontal=True,
                              help="realistic: ML may wait 24-48 h, analytics 6-12 h, web jobs not at all.")
-forecast = st.sidebar.selectbox("Forecast the policies see", list(FORECAST_NOTES), index=2,
-                                format_func=lambda f: f"{f}: {FORECAST_NOTES[f]}")
+has_weather = all(os.path.exists(weather_file(zone_file(z, year)))
+                  for z in ZONES if available(z, year))
+forecasts = [f for f in FORECAST_NOTES if f != "weather" or has_weather]
+forecast = st.sidebar.selectbox("Forecast the policies see", forecasts, index=2,
+                                format_func=lambda f: f"{f}: {FORECAST_NOTES[f]}",
+                                help=None if has_weather else
+                                "Run python fetch_weather.py to add the weather forecast.")
+min_gain = st.sidebar.slider("Hourly and Pausable: wait only if later is at least this much cleaner (%)",
+                             0, 20, 0,
+                             help="The start-now rule. 0 always takes the cleanest window; "
+                                  "5-10% skips small gains that are within the forecast's error.")
 reserve = st.sidebar.slider("Cores Threshold and Carbon-Min keep free for urgent jobs", 0,
                             min(10, cores - 1), 0 if use_trace else min(6, cores - 1),
                             help="Without a reserve they fill the cluster and urgent jobs miss deadlines. "
                                  "Hourly and Pausable never need one.")
 seed = st.sidebar.number_input("Seed", 0, 10_000, 42)
-params = (zone, year, start, days, jobs, cores, slack, forecast, int(seed), use_trace, reserve)
+params = (zone, year, start, days, jobs, cores, slack, forecast, int(seed), use_trace, reserve,
+          min_gain / 100)
 
 st.title("Carbon-aware scheduler")
 st.caption("Runs data-centre jobs when and where electricity is cleanest, without missing deadlines. "

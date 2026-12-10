@@ -157,7 +157,7 @@ def late_schedule(job, carbon_intensity, timeline):
 
 # ------------------------------------------------------------ hour by hour
 
-def _plan_hour(t, waiting, forecast, timeline, reserve, urgent_slack):
+def _plan_hour(t, waiting, forecast, timeline, reserve, urgent_slack, min_gain=0.0):
     """Plan every waiting job on the forecast issued at hour `t` and return
     the jobs planned to start at `t`.
 
@@ -167,6 +167,11 @@ def _plan_hour(t, waiting, forecast, timeline, reserve, urgent_slack):
     first, each in its cleanest window (as Carbon-Min, leaving `reserve`
     cores free unless the job is urgent or has no other window). Jobs that
     can no longer finish on time start now if a core is left over.
+
+    With min_gain > 0, a job that could start now waits only if its best
+    later window is forecast to be at least that fraction cleaner (the
+    start-now rule): small forecast gains are not worth the delay, and are
+    often within the forecast's error.
     """
     on_time, late = [], []
     for j in waiting:
@@ -204,6 +209,9 @@ def _plan_hour(t, waiting, forecast, timeline, reserve, urgent_slack):
         if best is None:
             leftover.append(j)          # no on-time window left
             continue
+        if min_gain and best[1] > 0 and free(0, r, k, w) \
+                and best[0] > (1 - min_gain) * cum[r]:
+            best = (cum[r], 0)          # later is not clearly cleaner
         take(best[1], r, w)
         if best[1] == 0:
             now.append(j)
@@ -216,7 +224,7 @@ def _plan_hour(t, waiting, forecast, timeline, reserve, urgent_slack):
 
 
 def hourly_carbon_min(jobs, forecast_at, cores, hours, reserve=0,
-                      urgent_slack=1, drop_late=False):
+                      urgent_slack=1, drop_late=False, min_gain=0.0):
     """Carbon-Min re-planned every hour. Returns {job id: start hour}.
 
     At each hour, all jobs that have arrived and not started are planned
@@ -226,7 +234,8 @@ def hourly_carbon_min(jobs, forecast_at, cores, hours, reserve=0,
     arrivals can change it.
 
     A job that can no longer meet its deadline runs as soon as a core is
-    free; with drop_late=True it is dropped instead (start None).
+    free; with drop_late=True it is dropped instead (start None). See
+    _plan_hour for min_gain.
     """
     timeline = make_timeline(hours, cores)
     order = sorted(jobs, key=lambda j: (j["arrival"], j["id"]))
@@ -246,7 +255,7 @@ def hourly_carbon_min(jobs, forecast_at, cores, hours, reserve=0,
                 waiting.remove(j)
         if waiting:
             for j in _plan_hour(t, waiting, forecast_at(t), timeline,
-                                reserve, urgent_slack):
+                                reserve, urgent_slack, min_gain):
                 _mark_busy(timeline, t, j["runtime"], width(j))
                 starts[j["id"]] = t
                 waiting.remove(j)
@@ -259,13 +268,15 @@ def hourly_carbon_min(jobs, forecast_at, cores, hours, reserve=0,
 PAUSE_OVERHEAD = 0.1    # extra hours of energy to save and reload a job's state
 
 
-def _pausable_hours(free_hours, carbon, remaining, overhead, running=False):
+def _pausable_hours(free_hours, carbon, remaining, overhead, running=False,
+                    min_gain=0.0):
     """The cheapest hours to run `remaining` hours of a pausable job, from
     the plan hours in `free_hours` (sorted), on `carbon`. Each resume after a
     pause costs `overhead` hours of energy, so the job pauses only where that
     pays; `running` says the job ran in the hour before hour 0, so not going
-    on at hour 0 is a pause too. Returns a sorted list of hours, or None if
-    too few are free."""
+    on at hour 0 is a pause too. With min_gain > 0, the job runs straight
+    through from hour 0 unless the best plan is at least that fraction
+    cleaner. Returns a sorted list of hours, or None if too few are free."""
     if len(free_hours) < remaining:
         return None
     cleanest = sorted(sorted(free_hours, key=lambda h: (carbon[h], h))[:remaining])
@@ -281,11 +292,15 @@ def _pausable_hours(free_hours, carbon, remaining, overhead, running=False):
         window = list(range(s, s + remaining))
         if all(h in free for h in window) and cost(window) <= cost(best):
             best = window
+    now = list(range(remaining))
+    if min_gain and best != now and all(h in free for h in now) \
+            and cost(best) > (1 - min_gain) * cost(now):
+        best = now
     return best
 
 
 def _plan_hour_pausable(t, waiting, forecast, timeline, urgent_slack, overhead,
-                        remaining, running=()):
+                        remaining, running=(), min_gain=0.0):
     """As _plan_hour, but jobs with slack > urgent_slack may pause: they take
     their cleanest free hours before the deadline, not one unbroken window.
     `running` holds the ids of jobs that ran in hour t - 1. Returns the jobs
@@ -310,7 +325,8 @@ def _plan_hour_pausable(t, waiting, forecast, timeline, urgent_slack, overhead,
         horizon = j["deadline"] - t
         if j["slack"] > urgent_slack:
             hs = _pausable_hours([h for h in range(horizon) if plan[h] >= w],
-                                 carbon, left, overhead, j["id"] in running)
+                                 carbon, left, overhead, j["id"] in running,
+                                 min_gain)
         else:
             cum = [0.0]
             for v in carbon[:horizon]:
@@ -318,6 +334,9 @@ def _plan_hour_pausable(t, waiting, forecast, timeline, urgent_slack, overhead,
             starts = [s for s in range(horizon - left + 1)
                       if all(plan[h] >= w for h in range(s, s + left))]
             s = min(starts, key=lambda s: (cum[s + left] - cum[s], s), default=None)
+            if min_gain and s and starts[0] == 0 \
+                    and cum[s + left] - cum[s] > (1 - min_gain) * cum[left]:
+                s = 0                       # later is not clearly cleaner
             hs = None if s is None else list(range(s, s + left))
         if hs is None:
             leftover.append(j)
@@ -337,7 +356,7 @@ def _plan_hour_pausable(t, waiting, forecast, timeline, urgent_slack, overhead,
 
 
 def hourly_pausable(jobs, forecast_at, cores, hours, urgent_slack=1,
-                    overhead=PAUSE_OVERHEAD, drop_late=False):
+                    overhead=PAUSE_OVERHEAD, drop_late=False, min_gain=0.0):
     """The Hourly policy, with pause and resume. Returns {job id: [hours the
     job ran]}.
 
@@ -348,6 +367,7 @@ def hourly_pausable(jobs, forecast_at, cores, hours, urgent_slack=1,
     hourly_carbon_min. A late pausable job runs whenever a core is free.
     With drop_late=True, a job that can no longer meet its deadline and has
     not started is dropped instead (None); one already started finishes.
+    min_gain is the start-now rule (see _plan_hour).
     """
     timeline = make_timeline(hours, cores)
     order = sorted(jobs, key=lambda j: (j["arrival"], j["id"]))
@@ -370,7 +390,7 @@ def hourly_pausable(jobs, forecast_at, cores, hours, urgent_slack=1,
                 waiting.remove(j)
         now = _plan_hour_pausable(t, waiting, forecast_at(t), timeline,
                                   urgent_slack, overhead, remaining,
-                                  running) if waiting else []
+                                  running, min_gain) if waiting else []
         running = {j["id"] for j in now}
         for j in now:
             run = 1 if j["slack"] > urgent_slack else remaining[j["id"]]

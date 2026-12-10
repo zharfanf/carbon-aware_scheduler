@@ -359,3 +359,119 @@ def test_cli_rejects_bad_arguments(argv):
 def test_norway_and_poland_files_get_their_time_zones():
     assert zone_timezone("data/em_NO-NO1_2024_hourly.csv") == "Europe/Oslo"
     assert zone_timezone("em_PL_2023_hourly.csv") == "Europe/Warsaw"
+
+
+# ------------------------------------------------------------ weather forecast
+
+def wind_world(days=8 * 7, seed=0):
+    """Carbon driven by wind that changes from day to day, so carbon history
+    cannot predict it but a wind forecast can. Returns (actual, wind)."""
+    import random
+    rng = random.Random(seed)
+    wind, level = [], 0.5
+    for h in range(24 * days):
+        if h % 12 == 0:
+            level = rng.random()
+        wind.append(level)
+    actual = [400.0 - 300 * w + 30 * (h % 24 >= 12) for h, w in enumerate(wind)]
+    return actual, wind
+
+
+def weather_of(wind, ahead=None):
+    """Weather in the form learned.py wants. `ahead` gives the day-ahead
+    runs (all three); None leaves them missing (NaN)."""
+    import numpy as np
+    from learned import WEATHER_DAYS
+    n = len(wind)
+    w = np.full((WEATHER_DAYS, n), np.nan)
+    w[0] = wind
+    if ahead is not None:
+        w[1:] = ahead
+    flat = np.full((WEATHER_DAYS, n), np.nan)
+    flat[0] = 0.0
+    if ahead is not None:
+        flat[1:] = 0.0
+    temp = np.full((WEATHER_DAYS, n), np.nan)
+    temp[0] = 18.0
+    if ahead is not None:
+        temp[1:] = 18.0
+    return {"wind": w, "solar": flat, "temp": temp}
+
+
+def forecast_error(f, actual, issued, hours=48):
+    view = f.at(issued)
+    return sum(abs(view[h] - actual[h]) for h in range(issued, issued + hours))
+
+
+def test_weather_forecast_learns_carbon_from_the_wind():
+    actual, wind = wind_world()
+    issued = 24 * 7 * 7 + 5
+    learned = Forecast(actual, "learned")
+    weather = Forecast(actual, "weather", weather=weather_of(wind, wind))
+    assert forecast_error(weather, actual, issued) < 0.3 * forecast_error(learned, actual, issued)
+
+
+def test_weather_forecast_uses_the_run_issued_ahead_not_the_latest():
+    # The latest run knows the wind; the day-ahead runs say nothing (0.5).
+    # Lead-matched, the forecast cannot use the wind; with the latest run
+    # it can, which is why missing day-ahead runs flatter it.
+    import numpy as np
+    actual, wind = wind_world()
+    issued = 24 * 7 * 7 + 5
+    w = weather_of(wind, np.full(len(wind), 0.5))
+    matched = Forecast(actual, "weather", weather=w)
+    latest = Forecast(actual, "weather", weather=w, lead_matched=False)
+    assert forecast_error(matched, actual, issued) > 3 * forecast_error(latest, actual, issued)
+
+
+def test_weather_forecast_falls_back_to_the_latest_run_where_day_ahead_is_missing():
+    actual, wind = wind_world()
+    issued = 24 * 7 * 7 + 5
+    missing = Forecast(actual, "weather", weather=weather_of(wind))
+    latest = Forecast(actual, "weather", weather=weather_of(wind), lead_matched=False)
+    assert missing.at(issued)[issued:issued + 60] == latest.at(issued)[issued:issued + 60]
+
+
+def test_weather_forecast_never_uses_future_carbon():
+    actual, wind = wind_world()
+    issued = 24 * 7 * 7 + 5
+    changed = actual[:issued] + [9999.0] * (len(actual) - issued)
+    w = weather_of(wind, wind)
+    a = Forecast(actual, "weather", weather=w).at(issued)
+    b = Forecast(changed, "weather", weather=w).at(issued)
+    assert a[issued:issued + 60] == b[issued:issued + 60]
+
+
+def test_weather_file_is_found_from_the_carbon_file_name():
+    from simulator import weather_file
+    assert weather_file("data/em_DE_2024_hourly.csv") == os.path.join("data", "weather_DE_2024.csv")
+    assert weather_file("data/uk_2023_hourly.csv") == os.path.join("data", "weather_GB_2023.csv")
+    assert weather_file("data/em_US-CAL-CISO_2024_hourly.csv") == \
+        os.path.join("data", "weather_CA_2024.csv")
+    assert weather_file("data/em_DE_hourly.csv") is None
+
+
+def test_weather_forecast_needs_a_carbon_file_with_weather():
+    with pytest.raises(ValueError, match="weather"):
+        Config(forecast="weather").check()
+    with pytest.raises(ValueError, match="weather"):
+        Forecast([1.0] * 48, "weather")
+
+
+def test_weather_series_fills_the_latest_run_but_not_missing_day_ahead_runs(tmp_path):
+    import math
+    from simulator import weather_series
+    cols = [f"{k}_d{d}" for k in ("wind", "solar", "temp") for d in range(4)]
+    path = tmp_path / "weather_DE_2024.csv"
+    lines = ["datetime_utc," + ",".join(cols)]
+    for h, wind in ((0, "0.2"), (1, ""), (2, "0.6")):
+        vals = {c: "1" for c in cols}
+        vals["wind_d0"], vals["wind_d1"] = wind, ""
+        lines.append(f"2024-03-01T0{h}:00:00Z," + ",".join(vals[c] for c in cols))
+    path.write_text("\n".join(lines) + "\n")
+    t0 = datetime(2024, 3, 1, tzinfo=timezone.utc)
+    got = weather_series(str(path), [t0 + timedelta(hours=h) for h in range(4)])
+    assert list(got["wind"][0]) == [0.2, 0.2, 0.6, 0.6]     # gaps filled
+    assert all(math.isnan(v) for v in got["wind"][1])        # day-ahead stays missing
+    assert list(got["solar"][2][:3]) == [1.0] * 3            # older runs not filled
+    assert math.isnan(got["solar"][2][3])

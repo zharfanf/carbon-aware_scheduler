@@ -25,6 +25,7 @@ A simulator and scheduler that runs data-centre jobs when and where electricity 
 - **With realistic evaluation, our improved scheduler saves 5-12% of emissions** against FIFO, and misses only 0.3-1.5% of deadlines. The starting design saved 3-11% and missed 2-7%. The improvements are a profile forecast, hour-by-hour re-planning, a learned forecast, and pause and resume.
 - **The best possible schedule saves 10-16% with no missed deadlines.** We reach about half of it in Germany and France and 80% in California. Most of the gap is forecast error.
 - **Moving jobs between regions saves far more than waiting:** 38% across Germany, France and Great Britain, and up to 49% between Poland and Norway, against 6-8% from time shifting alone. This holds after charging for sending the data.
+- **Waiting only for a clearly cleaner hour helps.** Starting now unless a later window is at least 5% cleaner keeps the CO2 saved, cuts the average delay by up to 2.3 hours and lowers missed deadlines; with pause and resume, misses fall to 0.0-0.9%.
 - **Real HPC jobs leave less room for time shifting** (best possible 5-8.5%), but pause and resume matters more for them, because they run for many hours.
 
 All improvements are statistically significant (paired t-tests, Holm-corrected), though each adds under 1 point on its own.
@@ -84,6 +85,8 @@ Jobs with at most 1 h of slack are *urgent*. The rest are *flexible*.
 - **Carbon-Min**: on arrival, book the cleanest window that still meets the deadline. It can keep cores free for urgent jobs.
 - **Hourly**: book nothing on arrival. Every hour, re-plan all waiting jobs on the newest forecast (tightest deadline first, each in its cleanest window), and start those planned for now. An urgent arrival simply displaces a planned job, so no cores need reserving.
 - **Pausable**: Hourly, but a flexible job may stop at the end of any hour and resume later, as checkpointing batch jobs can. Each resume costs 6 minutes of extra energy, so a job pauses only when that pays. Urgent jobs never pause.
+
+**Start-now rule** (optional, for Hourly and Pausable): a job that could start now waits only if its best later window is forecast to be at least x% cleaner. Otherwise it starts now (and a Pausable job runs straight through). Small forecast gains are often within the forecast's error, so waiting for them adds delay for little real saving. With x = 0 (the default in every other experiment) the policies always take the cleanest window.
 
 ### 3.3 Forecasts
 Policies never see the future. They decide on a forecast issued at the time of the decision, and they are scored on the actual carbon intensity.
@@ -202,7 +205,26 @@ Figures: `fig_forecast_accuracy.png`, `fig_forecast.png`, `fig_history.png`.
 - **The learned forecast adds 0.7-1.3 points in Europe** and lowers misses slightly. It is better 1-6 h ahead but no better a day ahead, and it adds nothing in California. The length of its training window (4 weeks to a year) changes the error by under 1 point. Carbon history alone has little more to give; the remaining error is mostly weather.
 - **Fewer days of history is worse in every zone**, and the error levels off at 7 days. Going to 14 days adds a significant but small 0.25 points.
 
-### 4.3 Moving jobs between regions (2024)
+### 4.3 Start now unless later is clearly cleaner (2024)
+
+Hourly and Pausable with the learned forecast, waiting only for a window forecast to be at least x% cleaner than starting now. x = 0% is the policy as in 4.1. Each cell is CO2 saved / deadlines missed / average delay.
+
+| Zone | Hourly, 0% | Hourly, 5% | Hourly, 10% | Hourly, 20% | Pausable, 0% | Pausable, 5% | Pausable, 10% |
+|---|---|---|---|---|---|---|---|
+| Germany | 5.4% / 2.9% / 8.3 h | 5.4% / 2.4% / 6.7 h | 4.9% / 1.8% / 5.4 h | 3.9% / 1.2% / 2.9 h | 5.3% / 1.4% / 8.1 h | 5.1% / 0.7% / 6.6 h | 4.6% / 0.3% / 5.3 h |
+| France | 5.6% / 0.8% / 5.9 h | 5.7% / 0.6% / 3.6 h | 4.4% / 0.5% / 2.1 h | 2.0% / 0.4% / 0.7 h | 5.5% / 0.3% / 5.7 h | 5.5% / 0.0% / 3.5 h | 4.3% / 0.0% / 2.0 h |
+| Great Britain | 10.2% / 1.5% / 6.8 h | 10.3% / 1.1% / 5.2 h | 9.4% / 0.8% / 3.9 h | 6.6% / 0.4% / 2.0 h | 10.3% / 0.5% / 6.1 h | 10.1% / 0.1% / 5.0 h | 9.2% / 0.0% / 3.8 h |
+| California | 11.8% / 3.3% / 9.0 h | 12.4% / 2.8% / 8.7 h | 12.7% / 2.8% / 8.4 h | 12.6% / 2.7% / 7.3 h | 11.9% / 1.5% / 8.6 h | 12.3% / 0.9% / 8.5 h | 12.5% / 0.6% / 8.3 h |
+
+A 2% rule is also in `startnow_summary.csv`: it saves 0.1-0.3 points more than 0% in every zone. Figure: `fig_startnow.png`.
+
+**Findings**
+- **Waiting for small gains does not pay.** At 5%, Hourly saves as much as at 0% (within 0.05 points) or more, while the average delay falls by 0.3-2.3 hours and missed deadlines fall in every zone. Many of the small gains it waited for were likely forecast error.
+- **5% is a good default.** With Pausable it brings missed deadlines down to 0.0-0.9% (from 0.3-1.5%) for at most 0.22 points of CO2 (in Germany), and saves 0.4 points more in California.
+- **Above 10% it starts to cost carbon in Europe.** France falls from 5.6% to 2.0% saved at 20%, because its clean hours are often only a little cleaner than now. Deadlines and delay keep improving.
+- **California gains from the rule at every level** (11.8% to 12.7% at 10%). A likely reason: its midday solar dip is deep, so the waits that matter are well above 10%, and skipping the small ones leaves free cores for them.
+
+### 4.4 Moving jobs between regions (2024)
 
 Hourly with the profile forecast, 16 cores and 100 jobs per day in each region, realistic transfer costs. "Sending data" is the share of emissions spent on transfers when moving in region and time.
 
@@ -243,7 +265,7 @@ Figures: `fig_spatial.png`, `fig_movecost.png`, `fig_spatial_improve.png`, `fig_
   - An earlier version of region only moved a job to any region with a free core, even a dirtier one, just to start it sooner. A full clean region then pushed its own jobs into dirtier grids. With real HPC jobs this emitted up to 17% more than FIFO over a few days. Moving only to a cleaner region fixed it and raised region only from 27% to 33% in Europe; the other modes are unchanged.
 - **When jobs can move, the forecast matters little.** Region and time saves 37.5-37.7% whatever the history length (1 to 14 days). The learned forecast and pausing add under 1 point, and a perfect forecast adds only 1. When moving, pausing slightly raises missed deadlines (+0.2 points), because a paused job cannot change region.
 
-### 4.4 Real job traces
+### 4.5 Real job traces
 
 The HPC2N log on each zone's carbon data, with 360 cores. Results are means over the 4 quarters of 2024 (standard deviations 0.5-2.8 points).
 
@@ -267,7 +289,7 @@ Figures: `fig_trace.png`, `fig_trace_spatial.png`.
 - **Pausing matters for real jobs.** HPC jobs run for many hours, so the best possible gains 2.5-5.4 points from pausing (0.1 for synthetic jobs). Pausable beats Hourly by 1.7 points and cuts misses by 2.7 points, pausing 17-20% of the jobs. In California it beats even the best possible schedule without pausing.
 - **Moving between regions dominates here too**, saving 45-48%. Unlike with synthetic jobs, it raises missed deadlines by about 3 points, because the many-core jobs moved to France fill its spare cores.
 
-### 4.5 Hold-out year (2023)
+### 4.6 Hold-out year (2023)
 
 All results were re-run on 2023, which the forecasts were not tuned on (`results/eval_2023/`). Values are given for DE / FR / GB / CA:
 - The starting design saves 3.3 / 2.4 / 4.6 / 6.8%, missing 4-7% of deadlines.
@@ -281,7 +303,7 @@ Every significant 2024 gain holds in 2023, with the same sign. Two small effects
 
 Figure: `fig_holdout.png`.
 
-### 4.6 Statistical significance
+### 4.7 Statistical significance
 
 Results are paired differences in percentage points, with 95% confidence intervals. Significance marks use Holm-adjusted p-values: * p < 0.05, ** p < 0.01, *** p < 0.001. The correction covers all comparisons of a metric, the trace ones included.
 
@@ -342,7 +364,6 @@ Per-zone results are in `results/eval/stats_tests.csv` and `results/eval_2023/st
 ## 6. Future work
 
 - Use weather forecasts (wind, sun) in the learned forecast. Carbon history alone has little more to give.
-- Stop Hourly from postponing jobs for tiny forecast gains: start now unless a later hour is clearly cleaner.
 - Give job types different power draws (for example GPU-heavy ML jobs).
 - Use marginal carbon intensity where it is available.
 - Run sensitivity sweeps over the assumed parameters (data sizes, resume cost, slack).
@@ -405,6 +426,7 @@ This runs every experiment over the four zones for the full year with 5 seeds. I
 | `trace` | real jobs (HPC2N log, 360 cores): the policies and forecasts of `improve`, and slack = the real queue wait | `fig_trace.png` |
 | `trace_bound` | the best possible schedule for the real jobs, with and without pausing | added to `fig_trace.png` |
 | `trace_spatial` | moving the real jobs between Germany, France and Great Britain (each replays a different week), with and without pausing | `fig_trace_spatial.png` |
+| `startnow` | the start-now rule: Hourly and Pausable (learned forecast) wait only for a window at least 0, 2, 5, 10 or 20% cleaner | `fig_startnow.png` |
 | `stats` | no simulation: paired significance tests from the saved runs (also `python significance.py [folder]`) | `stats_tests.csv` |
 | `summary` | figures only: the whole story per zone, savings against misses, 2023 vs 2024 | `fig_headline.png`, `fig_tradeoff.png`, `fig_holdout.png` |
 | `timeline` | figure only: two days in California, when each policy runs jobs | `fig_timeline.png` |
@@ -446,6 +468,7 @@ Options:
 - `--cores N`: cores available each hour. Synthetic jobs use one core each; trace jobs use their processor count.
 - `--reserve R`: cores that Threshold and Carbon-Min keep free in every hour for urgent jobs (default 0). A flexible job uses them only if it would otherwise miss its deadline. FIFO, Hourly and Pausable ignore this.
 - `--urgent-slack U`: jobs with at most U hours of slack count as urgent (default 1).
+- `--min-gain X`: the start-now rule for Hourly and Pausable. A job that could start now waits only if a later window is forecast to be at least X cleaner, e.g. `0.05` (default 0).
 - `--seed N`: random seed (default 42). Each day's jobs depend only on the seed and the day's position.
 - `--threshold X`: Threshold cutoff in gCO2/kWh.
 - `--threshold-pct P`: Threshold cutoff as the P-th percentile of the forecast for the next 24 h (default 30 with real data).
