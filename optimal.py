@@ -27,9 +27,23 @@ import numpy as np
 from scipy.optimize import linprog
 from scipy.sparse import coo_matrix
 
+from scheduler import fifo_schedule, late_schedule, make_timeline
 from simulator import Config, setup, simulate, summarize
 
 LATE_HOURS = 12          # how late a job may start, past its latest start
+                         # (or later, if FIFO starts it later)
+
+
+def fifo_starts(jobs, carbon, cores, hours):
+    """FIFO's start hour for each job, late jobs placed after the rest.
+    FIFO always finds a schedule, so letting each job start as late as
+    FIFO does keeps the LP feasible on a congested cluster (real traces)."""
+    timeline = make_timeline(hours, cores)
+    starts = {j["id"]: fifo_schedule(j, carbon, timeline)[0] for j in jobs}
+    for j in jobs:
+        if starts[j["id"]] is None:
+            starts[j["id"]] = late_schedule(j, carbon, timeline)[0]
+    return starts
 
 
 def optimal_bound(jobs, carbon, cores, hours, late_hours=LATE_HOURS,
@@ -39,13 +53,15 @@ def optimal_bound(jobs, carbon, cores, hours, late_hours=LATE_HOURS,
     shares sum to its runtime."""
     late_penalty = 10 * max(carbon) * max(j["runtime"] for j in jobs)
     cum = np.concatenate([[0.0], np.cumsum(carbon)])
+    fifo = fifo_starts(jobs, carbon, cores, hours)
     var_job, var_start, var_len, var_eq, cost = [], [], [], [], []
     for k, j in enumerate(jobs):
         latest = j["deadline"] - j["runtime"]
         if pausable and j["slack"] > urgent_slack:
             # One variable per hour; each runs for one hour, weight 1/runtime
             # in the job's "scheduled once" row.
-            for h in range(j["arrival"], min(j["deadline"] + late_hours, hours)):
+            end = max(j["deadline"] + late_hours, fifo[j["id"]] + j["runtime"])
+            for h in range(j["arrival"], min(end, hours)):
                 var_job.append(k)
                 var_start.append(h)
                 var_len.append(1)
@@ -53,7 +69,7 @@ def optimal_bound(jobs, carbon, cores, hours, late_hours=LATE_HOURS,
                 cost.append(j["power"] * carbon[h]
                             + late_penalty * max(0, h + 1 - j["deadline"]) / j["runtime"])
             continue
-        last = min(latest + late_hours, hours - j["runtime"])
+        last = min(max(latest + late_hours, fifo[j["id"]]), hours - j["runtime"])
         for s in range(j["arrival"], last + 1):
             var_job.append(k)
             var_start.append(s)

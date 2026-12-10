@@ -9,7 +9,7 @@ pytest.importorskip("scipy")
 
 from optimal import bound_summary, optimal_bound
 from simulator import Config, simulate, summarize
-from spatial import MODES, MOVE_COSTS, MoveCost, run_spatial
+from spatial import MODES, MOVE_COSTS, MoveCost, hourly_multi, multi_setup, run_spatial
 
 
 def job(arrival=0, runtime=1, slack=0, id=0):
@@ -38,6 +38,17 @@ def test_bound_meets_deadlines_before_saving_carbon():
     jobs = [job(slack=0, id=0), job(slack=1, id=1)]
     plan = optimal_bound(jobs, [1, 9, 9], cores=1, hours=3)
     assert plan == {0: [(0, 1.0)], 1: [(1, 1.0)]}
+
+
+@pytest.mark.parametrize("pausable", [False, True])
+def test_bound_stays_feasible_when_jobs_queue_past_the_late_window(pausable):
+    # 20 one-hour jobs all arrive at hour 0 on one core: the last can only
+    # start at hour 19, far past latest start + late_hours. FIFO's start
+    # widens its window, so the LP still has a solution.
+    jobs = [job(slack=1, id=i) for i in range(20)]
+    plan = optimal_bound(jobs, [1.0] * 30, cores=1, hours=30, late_hours=2,
+                         pausable=pausable, urgent_slack=0)
+    assert set(plan) == set(range(20))
 
 
 SMALL = dict(num_jobs=40, days=3, cores=6, slack="realistic", forecast="perfect")
@@ -109,6 +120,26 @@ def test_moving_jobs_to_a_cleaner_region_saves_more():
 def test_space_mode_does_not_wait_for_clean_hours():
     out = run_spatial(regions(), modes=("space",))
     assert out["space"]["avg_delay"] < 1
+
+
+@needs_data
+def test_space_mode_never_moves_a_job_to_a_dirtier_region():
+    # France (region 0) is busy and much cleaner than Germany: its jobs wait
+    # at home rather than move to Germany just to start sooner.
+    cfgs = [Config(carbon=FR, num_jobs=80, day=date(2024, 3, 4), days=3, cores=6,
+                   slack="realistic", forecast="perfect"),
+            Config(carbon=DE, num_jobs=10, day=date(2024, 3, 4), days=3, cores=40,
+                   slack="realistic", forecast="perfect")]
+    setups = multi_setup(cfgs)
+    for r, s in enumerate(setups):
+        for j in s.jobs:
+            j["region"] = r
+            j["id"] = r * 10_000_000 + j["id"]
+    ran = hourly_multi(setups, 6, "space", cost=MOVE_COSTS["free"], guest_reserve=0)
+    french = [j["id"] for j in setups[0].jobs]
+    assert all(ran[i][0] == 0 for i in french)
+    # German jobs do move to France when it has room.
+    assert any(ran[j["id"]][0] == 0 for j in setups[1].jobs)
 
 
 @needs_data

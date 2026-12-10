@@ -315,3 +315,33 @@ def test_pausable_never_overbooks_and_runs_every_hour_of_every_job(seed):
 def test_pausable_drops_late_jobs_that_have_not_started():
     jobs = [job(arrival=0, runtime=2, slack=0, id=0), job(arrival=0, runtime=2, slack=0, id=1)]
     assert hourly_pausable(jobs, view_of([1] * 8), 1, 8, drop_late=True) == {0: [0, 1], 1: None}
+
+
+# ------------------------------------------------------------ start-now rule
+
+@pytest.mark.parametrize("min_gain, start", [(0.0, 2), (0.05, 2), (0.2, 0)])
+def test_hourly_waits_only_for_a_clearly_cleaner_window(min_gain, start):
+    # Hour 2 is 10% cleaner than now: worth waiting for at a 5% minimum
+    # gain, not at 20%.
+    carbon = [100, 100, 90, 100, 100, 100]
+    starts = hourly_carbon_min([job(arrival=0, slack=4)], view_of(carbon), 1, 6,
+                               min_gain=min_gain)
+    assert starts == {0: start}
+
+
+def test_start_now_rule_starts_at_the_first_free_hour_when_no_core_is_free_now():
+    # The urgent job takes hour 0; the flexible one starts at hour 1, as
+    # hour 2 is not clearly cleaner.
+    carbon = [100, 100, 90, 100, 100, 100]
+    busy = job(arrival=0, runtime=1, slack=0, id=0)
+    flexible = job(arrival=0, runtime=1, slack=4, id=1)
+    starts = hourly_carbon_min([busy, flexible], view_of(carbon), 1, 6, min_gain=0.5)
+    assert starts == {0: 0, 1: 1}
+
+
+@pytest.mark.parametrize("min_gain, ran", [(0.0, [2, 3]), (0.2, [0, 1])])
+def test_pausable_runs_straight_through_unless_later_is_clearly_cleaner(min_gain, ran):
+    carbon = [100, 100, 90, 90, 100, 100, 100]
+    got = hourly_pausable([job(arrival=0, runtime=2, slack=4)], view_of(carbon), 1, 7,
+                          min_gain=min_gain)
+    assert got == {0: ran}

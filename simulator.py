@@ -69,7 +69,10 @@ POLICIES = {
     "Hourly": hourly_carbon_min,         # Carbon-Min, re-planned every hour
     "Pausable": hourly_pausable,         # Hourly, with pause and resume
 }
-FORECASTS = ("persistence", "profile", "learned", "perfect", "noisy")
+FORECASTS = ("persistence", "profile", "learned", "weather", "perfect", "noisy")
+# Weather-forecast file code for each carbon zone (fetch_weather.py).
+WEATHER_ZONES = {"DE": "DE", "FR": "FR", "GB": "GB", "US-CAL-CISO": "CA",
+                 "NO-NO1": "NO", "PL": "PL"}
 TYPES = ["IoT", "Web", "Multimedia", "DataAnalytics", "ML", "HPC"]   # HPC: traces
 
 # Times in the output are hours since local midnight of the first scored day.
@@ -119,6 +122,60 @@ def build_trace(by_hour, t0, hours, scored):
     return actual, filled
 
 
+def weather_file(carbon_path):
+    """data/weather_<ZONE>_<year>.csv for a carbon file like
+    data/em_DE_2024_hourly.csv, or None if the name has no zone and year."""
+    name = os.path.basename(carbon_path)
+    m = re.match(r"(?:em_(.+?)|uk)_(\d{4})_hourly\.csv$", name)
+    if not m:
+        return None
+    zone = "GB" if m.group(1) is None else WEATHER_ZONES.get(m.group(1))
+    if zone is None:
+        return None
+    return os.path.join(os.path.dirname(carbon_path), f"weather_{zone}_{m.group(2)}.csv")
+
+
+@functools.lru_cache(maxsize=16)
+def read_weather_csv(path):
+    """{column: {UTC hour: value}} from a fetch_weather.py file. Cached."""
+    out = {}
+    with open(path, newline="") as f:
+        for r in csv.DictReader(f):
+            t = datetime.strptime(r.pop("datetime_utc"), "%Y-%m-%dT%H:%M:%SZ") \
+                .replace(tzinfo=timezone.utc)
+            for k, v in r.items():
+                if v != "":
+                    out.setdefault(k, {})[t] = float(v)
+    return out
+
+
+def weather_series(path, times):
+    """The weather forecast for the UTC hours `times`, as learned.py wants
+    it: {wind, solar, temp: array (runs, len(times))}. The latest run
+    (_d0) is filled from the nearest hour if missing; older runs stay NaN
+    where they were not archived."""
+    import numpy as np
+    from learned import WEATHER_DAYS
+    data = read_weather_csv(path)
+    out = {}
+    for key in ("wind", "solar", "temp"):
+        arr = np.full((WEATHER_DAYS, len(times)), np.nan)
+        for d in range(WEATHER_DAYS):
+            col = data.get(f"{key}_d{d}", {})
+            arr[d] = [col.get(t, np.nan) for t in times]
+        latest = arr[0]
+        if np.isnan(latest).all():
+            raise ValueError(f"{path} has no {key} data for these hours")
+        for i in range(1, len(latest)):              # fill forward, then back
+            if np.isnan(latest[i]):
+                latest[i] = latest[i - 1]
+        for i in reversed(range(len(latest) - 1)):
+            if np.isnan(latest[i]):
+                latest[i] = latest[i + 1]
+        out[key] = arr
+    return out
+
+
 def zone_timezone(path):
     """Guess the time zone from a file name like em_DE_2024_hourly.csv."""
     name = os.path.basename(path)
@@ -144,6 +201,8 @@ class Forecast:
       learned      a linear model for each number of hours ahead, refitted
                    every week on the last 8 weeks of observed data only
                    (see learned_forecasts); profile until it has 2 weeks
+      weather      learned, with wind, sun and temperature forecasts as
+                   well (`weather`, from weather_series)
       noisy        actual values times (1 + Gaussian error)
 
     `weekend` (optional) marks the hours that fall on a local Saturday or
@@ -154,7 +213,7 @@ class Forecast:
     PROFILE_FADE = 0.98
 
     def __init__(self, actual, method, error=0.0, seed=0, weekend=None,
-                 profile_days=None):
+                 profile_days=None, weather=None, lead_matched=True):
         self.actual = actual
         self.method = method
         self.profile_days = profile_days or self.PROFILE_DAYS
@@ -170,11 +229,15 @@ class Forecast:
                 / min(k, h // 24 + 1)
                 for h in range(len(actual))
             ]
-        if method == "learned":
+        if method in ("learned", "weather"):
             from learned import learned_forecasts, LEADS
+            if method == "weather" and weather is None:
+                raise ValueError("the weather forecast needs weather data")
             self.profile = Forecast(actual, "profile").profile
             self.leads = LEADS
-            self.learned = learned_forecasts(actual, self.profile, weekend)
+            self.learned = learned_forecasts(
+                actual, self.profile, weekend,
+                weather if method == "weather" else None, lead_matched)
 
     def _latest_observed(self, hour, issued):
         """The same hour of day on the most recent day observed at `issued`."""
@@ -185,13 +248,13 @@ class Forecast:
             return self.actual[hour]
         if self.method == "persistence":
             return self.actual[self._latest_observed(hour, issued)]
-        if self.method == "learned":
+        if self.method in ("learned", "weather"):
             k = hour - issued + 1
             if k <= self.leads:
                 v = self.learned[k - 1][issued]
                 if v == v:                       # not NaN: the model has a fit
                     return v
-        if self.method in ("profile", "learned"):
+        if self.method in ("profile", "learned", "weather"):
             last = issued - 1
             anomaly = self.actual[last] - self.profile[last] if last >= 0 else 0.0
             return (self.profile[self._latest_observed(hour, issued)]
@@ -238,6 +301,8 @@ class Config:
     cores: int = 1
     reserve: int = 0                 # cores kept free for urgent jobs
     urgent_slack: int = 1            # jobs with slack <= this are urgent
+    min_gain: float = 0.0            # Hourly/Pausable wait only if later is
+                                     # forecast this fraction cleaner (start-now rule)
     threshold: float = None          # absolute Threshold cutoff, gCO2/kWh
     threshold_pct: float = None      # or a percentile of the next 24 h
     # Real jobs from a Parallel Workloads Archive log instead of synthetic
@@ -264,10 +329,19 @@ class Config:
             raise ValueError(f"unknown policies {sorted(unknown)}")
         if self.forecast not in FORECASTS:
             raise ValueError(f"unknown forecast {self.forecast!r}")
+        if self.forecast == "weather":
+            path = weather_file(self.carbon) if self.carbon else None
+            if not path or not os.path.exists(path):
+                raise ValueError("the weather forecast needs a carbon file with "
+                                 "a zone and year in its name, and its weather "
+                                 "file (python fetch_weather.py): "
+                                 f"{path or 'none for this carbon file'}")
         if self.profile_days < 1:
             raise ValueError("profile_days must be >= 1")
         if self.forecast_error < 0:
             raise ValueError("forecast_error must be >= 0")
+        if not 0 <= self.min_gain < 1:
+            raise ValueError("min_gain must be at least 0 and less than 1")
         if self.misses not in ("late", "drop"):
             raise ValueError(f"misses must be 'late' or 'drop'")
         if self.threshold is not None and self.threshold_pct is not None:
@@ -482,8 +556,12 @@ def setup(cfg, t0=None, hours=None):
         filled = [False] * hours
         source = "built-in synthetic curve (repeats daily)"
     weekend = [(t0 + i * HOUR).astimezone(tz).weekday() >= 5 for i in range(hours)]
+    weather = None
+    if cfg.forecast == "weather":
+        weather = weather_series(weather_file(cfg.carbon),
+                                 [t0 + i * HOUR for i in range(hours)])
     forecast = Forecast(actual, cfg.forecast, cfg.forecast_error, cfg.seed, weekend,
-                        cfg.profile_days)
+                        cfg.profile_days, weather)
     return Setup(jobs, actual, filled, forecast, hours, scored, t0, tz, source)
 
 
@@ -502,6 +580,7 @@ def simulate(cfg):
             threshold = SYNTHETIC_THRESHOLD
 
     results = []
+    runs = {}
     used_filled = 0
     offset = scored[0]
     for name, fn in POLICIES.items():
@@ -511,16 +590,25 @@ def simulate(cfg):
             # No reserve: re-planning lets urgent jobs displace planned
             # ones, and reserving cores only pushes flexible jobs later.
             starts = fn(jobs, forecast.at, cfg.cores, hours, 0,
-                        cfg.urgent_slack, drop_late=cfg.misses == "drop")
+                        cfg.urgent_slack, drop_late=cfg.misses == "drop",
+                        min_gain=cfg.min_gain)
         elif fn is hourly_pausable:
             starts = fn(jobs, forecast.at, cfg.cores, hours, cfg.urgent_slack,
-                        drop_late=cfg.misses == "drop")
+                        drop_late=cfg.misses == "drop", min_gain=cfg.min_gain)
         else:
             starts = run_policy(fn, jobs, forecast, cfg.cores, hours,
                                 threshold, threshold_pct,
                                 cfg.reserve, cfg.urgent_slack, cfg.misses)
         rows = score(name, jobs, starts, forecast, offset)
         results += rows
+        # Hours each scored job ran in (a paused job's are not contiguous).
+        runs[name] = {}
+        for job in jobs:
+            start = starts[job["id"]]
+            if not job["scored"] or start is None:
+                continue
+            ran = start if isinstance(start, list) else range(start, start + job["runtime"])
+            runs[name][job["id"]] = [h - offset for h in ran]
         used_filled += sum(filled[r["start_time"] + offset + k]
                            for r in rows if r["start_time"] is not None
                            for k in range(r["completion_time"] - r["start_time"]))
@@ -532,6 +620,10 @@ def simulate(cfg):
         "threshold": threshold,
         "threshold_pct": threshold_pct,
         "used_filled": used_filled,
+        # For plotting (the Streamlit app): hours from the first scored hour.
+        "runs": runs,
+        "carbon": actual[offset:],
+        "cores": {j["id"]: j.get("cores", 1) for j in jobs if j["scored"]},
     }
     return results, info
 
@@ -638,7 +730,9 @@ def parse_args(argv=None):
                         "persistence, i.e. the same hour on the last observed "
                         "day; profile: 7-day average for each hour, adjusted "
                         "by the latest hour; learned: a linear model refitted "
-                        "weekly on the last 8 weeks)")
+                        "weekly on the last 8 weeks; weather: learned, with "
+                        "wind, sun and temperature forecasts, needs "
+                        "python fetch_weather.py)")
     p.add_argument("--forecast-error", type=float, default=0.1,
                    help="standard deviation of the relative error for "
                         "--forecast noisy (default 0.1)")
@@ -677,6 +771,11 @@ def parse_args(argv=None):
     p.add_argument("--trace-stretch", type=float, default=2.0,
                    help="with --trace-slack stretch: deadline = arrival + "
                         "STRETCH x runtime (default 2)")
+    p.add_argument("--min-gain", type=float, default=0.0,
+                   help="start-now rule for Hourly and Pausable: a job that "
+                        "could start now waits only if a later window is "
+                        "forecast to be at least this fraction cleaner, e.g. "
+                        "0.05 (default 0: always take the cleanest window)")
     p.add_argument("--policies", nargs="+", choices=list(POLICIES)[1:],
                    default=list(POLICIES)[1:], metavar="POLICY",
                    help="policies to compare with FIFO (default: all of "
@@ -705,6 +804,7 @@ def parse_args(argv=None):
         warmup=args.warmup, tz=args.tz, forecast=args.forecast,
         forecast_error=args.forecast_error, slack=args.slack, seed=args.seed,
         cores=args.cores, reserve=args.reserve, urgent_slack=args.urgent_slack,
+        min_gain=args.min_gain,
         threshold=args.threshold, threshold_pct=args.threshold_pct,
         policies=tuple(args.policies), trace=args.trace,
         trace_slack=args.trace_slack, trace_stretch=args.trace_stretch,
