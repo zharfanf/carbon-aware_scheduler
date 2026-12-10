@@ -502,6 +502,7 @@ def simulate(cfg):
             threshold = SYNTHETIC_THRESHOLD
 
     results = []
+    runs = {}
     used_filled = 0
     offset = scored[0]
     for name, fn in POLICIES.items():
@@ -521,6 +522,14 @@ def simulate(cfg):
                                 cfg.reserve, cfg.urgent_slack, cfg.misses)
         rows = score(name, jobs, starts, forecast, offset)
         results += rows
+        # Hours each scored job ran in (a paused job's are not contiguous).
+        runs[name] = {}
+        for job in jobs:
+            start = starts[job["id"]]
+            if not job["scored"] or start is None:
+                continue
+            ran = start if isinstance(start, list) else range(start, start + job["runtime"])
+            runs[name][job["id"]] = [h - offset for h in ran]
         used_filled += sum(filled[r["start_time"] + offset + k]
                            for r in rows if r["start_time"] is not None
                            for k in range(r["completion_time"] - r["start_time"]))
@@ -532,6 +541,10 @@ def simulate(cfg):
         "threshold": threshold,
         "threshold_pct": threshold_pct,
         "used_filled": used_filled,
+        # For plotting (the Streamlit app): hours from the first scored hour.
+        "runs": runs,
+        "carbon": actual[offset:],
+        "cores": {j["id"]: j.get("cores", 1) for j in jobs if j["scored"]},
     }
     return results, info
 

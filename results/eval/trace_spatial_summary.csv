@@ -1,0 +1,5 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+trace_spatial,Europe,learned,0,,home,4,4.772,1.234,8.373,1.851,3.392,0.662,0.0,0.0,0.0,0.0,0.0,0.0
+trace_spatial,Europe,learned,0,,both,4,47.978,5.471,11.763,1.47,13.548,9.863,24.599,3.895,1.924,0.288,0.0,0.0
+trace_spatial,Europe,"learned, pausing",1,,home,4,5.898,2.279,5.867,1.542,2.156,0.391,0.0,0.0,0.0,0.0,18.14,3.67
+trace_spatial,Europe,"learned, pausing",1,,both,4,51.455,4.558,10.0,1.219,14.078,8.614,24.826,3.776,2.031,0.286,18.395,2.734

@@ -9,8 +9,9 @@ home region; flexible jobs may run anywhere, depending on the mode:
 
   home   time shifting only: the Hourly policy in each region on its own
   space  no waiting for cleaner hours: start now, in the region whose
-         forecast is cleanest among those with a free core now; if none
-         has one, wait at home as FIFO would
+         forecast is cleanest among those with a free core now, but move
+         only to a region cleaner than home; otherwise wait at home for
+         a free core, as FIFO would
   both   any region and any start time: Hourly over all regions' cores
 
 Every mode re-plans each hour like the Hourly policy (see
@@ -148,13 +149,20 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
         best = None
         if mode == "space" and flexible and not moved:
             # Start as soon as possible in the cleanest region with a core
-            # free then (now at home, after the transfer elsewhere) ...
+            # free then (now at home, after the transfer elsewhere). A job
+            # moves only if that is cleaner, transfer included, than running
+            # at home in the same hours: otherwise a full home region would
+            # push its jobs into dirtier ones just to start them sooner ...
             for r, s in options:
                 away = r != home
-                if s <= latest and free(r, s, rt, guest_reserve if away else 0, w):
-                    key = (emissions(j, r, s), s)
-                    if best is None or key < best[0]:
-                        best = (key, r, list(range(s, s + rt)))
+                if s > latest or not free(r, s, rt, guest_reserve if away else 0, w):
+                    continue
+                e = emissions(j, r, s)
+                if away and e >= emissions(j, home, s):
+                    continue
+                key = (e, s)
+                if best is None or key < best[0]:
+                    best = (key, r, list(range(s, s + rt)))
             # ... or wait at home for the first free core, as FIFO.
             if best is None:
                 s = next((s for s in range(latest + 1) if free(home, s, rt, 0, w)),
