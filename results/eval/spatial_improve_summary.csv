@@ -1,0 +1,11 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+spatial_improve,Europe,profile,0,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+spatial_improve,Europe,profile,0,,both,5,37.595,0.182,2.525,0.118,9.646,0.049,25.004,0.109,5.26,0.02,0.0,0.0
+spatial_improve,Europe,learned,1,,home,5,6.662,0.043,1.744,0.058,6.996,0.041,0.0,0.0,0.0,0.0,0.0,0.0
+spatial_improve,Europe,learned,1,,both,5,38.039,0.152,2.46,0.081,9.454,0.066,25.2,0.102,5.288,0.017,0.0,0.0
+spatial_improve,Europe,"learned, pausing",2,,home,5,6.578,0.06,0.711,0.049,6.636,0.046,0.0,0.0,0.0,0.0,8.689,0.084
+spatial_improve,Europe,"learned, pausing",2,,both,5,38.419,0.164,2.665,0.048,9.349,0.072,25.529,0.11,5.391,0.021,9.941,0.145
+spatial_improve,Europe,perfect,3,,home,5,9.22,0.078,1.81,0.067,7.462,0.06,0.0,0.0,0.0,0.0,0.0,0.0
+spatial_improve,Europe,perfect,3,,both,5,38.549,0.174,2.582,0.1,9.637,0.055,25.317,0.101,5.337,0.023,0.0,0.0
+spatial_improve,Europe,"perfect, pausing",4,,home,5,9.134,0.09,0.729,0.052,7.376,0.05,0.0,0.0,0.0,0.0,9.644,0.158
+spatial_improve,Europe,"perfect, pausing",4,,both,5,38.821,0.185,3.069,0.065,9.446,0.053,25.515,0.137,5.444,0.029,10.02,0.141

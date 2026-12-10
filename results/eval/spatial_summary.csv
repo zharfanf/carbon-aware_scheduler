@@ -1,7 +1,13 @@
-experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd
-spatial,Europe,Europe,0,,home,5,5.792,0.102,1.973,0.063,8.171,0.04
-spatial,Europe,Europe,0,,space,5,23.938,0.117,0.432,0.045,0.1,0.003
-spatial,Europe,Europe,0,,both,5,38.125,0.142,1.43,0.048,9.455,0.047
-spatial,All four,All four,1,,home,5,7.536,0.077,2.36,0.063,8.365,0.038
-spatial,All four,All four,1,,space,5,23.531,0.094,0.359,0.027,0.07,0.002
-spatial,All four,All four,1,,both,5,35.208,0.122,1.659,0.021,9.721,0.037
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+spatial,Europe,Europe,0,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+spatial,Europe,Europe,0,,space,5,26.76,0.215,1.4,0.068,0.384,0.005,27.377,0.178,4.751,0.037,0.0,0.0
+spatial,Europe,Europe,0,,both,5,37.595,0.182,2.525,0.118,9.646,0.049,25.004,0.109,5.26,0.02,0.0,0.0
+spatial,All four,All four,1,,home,5,7.536,0.077,2.36,0.063,8.365,0.038,0.0,0.0,0.0,0.0,0.0,0.0
+spatial,All four,All four,1,,space,5,26.743,0.112,1.419,0.038,0.406,0.004,31.121,0.171,5.262,0.025,0.0,0.0
+spatial,All four,All four,1,,both,5,34.575,0.112,2.762,0.075,9.856,0.048,26.235,0.084,5.185,0.021,0.0,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,home,5,4.502,0.075,1.968,0.046,8.116,0.035,0.0,0.0,0.0,0.0,0.0,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,space,5,33.337,0.275,1.655,0.062,0.422,0.003,30.682,0.127,5.478,0.029,0.0,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,both,5,46.123,0.18,2.679,0.078,9.711,0.051,28.288,0.097,6.459,0.031,0.0,0.0
+spatial,Poland + Norway,Poland + Norway,3,,home,5,3.565,0.059,1.961,0.039,8.033,0.035,0.0,0.0,0.0,0.0,0.0,0.0
+spatial,Poland + Norway,Poland + Norway,3,,space,5,32.47,0.291,0.997,0.06,0.32,0.004,21.732,0.123,4.281,0.033,0.0,0.0
+spatial,Poland + Norway,Poland + Norway,3,,both,5,48.534,0.211,1.81,0.043,8.947,0.056,22.056,0.109,6.255,0.042,0.0,0.0

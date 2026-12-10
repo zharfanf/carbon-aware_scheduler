@@ -33,7 +33,9 @@ from scheduler import (
     threshold_schedule,
     carbon_min_schedule,
     hourly_carbon_min,
+    hourly_pausable,
     late_schedule,
+    pausable_emissions,
     make_timeline,
 )
 
@@ -55,6 +57,8 @@ ZONE_TIMEZONES = {
     "FR": "Europe/Paris",
     "GB": "Europe/London",
     "US-CAL-CISO": "America/Los_Angeles",
+    "NO-NO1": "Europe/Oslo",
+    "PL": "Europe/Warsaw",
 }
 
 HOUR = timedelta(hours=1)
@@ -63,15 +67,16 @@ POLICIES = {
     "Threshold": threshold_schedule,
     "Carbon-Min": carbon_min_schedule,
     "Hourly": hourly_carbon_min,         # Carbon-Min, re-planned every hour
+    "Pausable": hourly_pausable,         # Hourly, with pause and resume
 }
-FORECASTS = ("persistence", "profile", "perfect", "noisy")
-TYPES = ["IoT", "Web", "Multimedia", "DataAnalytics", "ML"]
+FORECASTS = ("persistence", "profile", "learned", "perfect", "noisy")
+TYPES = ["IoT", "Web", "Multimedia", "DataAnalytics", "ML", "HPC"]   # HPC: traces
 
 # Times in the output are hours since local midnight of the first scored day.
 FIELDNAMES = [
     "job_id", "date", "type", "policy", "arrival", "runtime", "slack",
     "deadline", "start_time", "completion_time", "delay", "emissions_gco2",
-    "forecast_emissions_gco2", "deadline_miss", "lateness",
+    "forecast_emissions_gco2", "deadline_miss", "lateness", "pauses",
 ]
 
 
@@ -136,27 +141,40 @@ class Forecast:
                    plus the latest hour's difference from its own average,
                    which fades by 2% an hour (so it matters for the next
                    hours and little a day later)
+      learned      a linear model for each number of hours ahead, refitted
+                   every week on the last 8 weeks of observed data only
+                   (see learned_forecasts); profile until it has 2 weeks
       noisy        actual values times (1 + Gaussian error)
+
+    `weekend` (optional) marks the hours that fall on a local Saturday or
+    Sunday, for the learned forecast.
     """
 
     PROFILE_DAYS = 7
     PROFILE_FADE = 0.98
 
-    def __init__(self, actual, method, error=0.0, seed=0):
+    def __init__(self, actual, method, error=0.0, seed=0, weekend=None,
+                 profile_days=None):
         self.actual = actual
         self.method = method
+        self.profile_days = profile_days or self.PROFILE_DAYS
         if method == "noisy":
             rng = random.Random(f"forecast:{seed}")
             self.noisy = [max(0.0, v * (1 + rng.gauss(0, error))) for v in actual]
         if method == "profile":
             # profile[h]: mean of hour h and the same hour on the days before
             # it (fewer days at the start of the trace).
-            k = self.PROFILE_DAYS
+            k = self.profile_days
             self.profile = [
                 sum(actual[h - 24 * i] for i in range(min(k, h // 24 + 1)))
                 / min(k, h // 24 + 1)
                 for h in range(len(actual))
             ]
+        if method == "learned":
+            from learned import learned_forecasts, LEADS
+            self.profile = Forecast(actual, "profile").profile
+            self.leads = LEADS
+            self.learned = learned_forecasts(actual, self.profile, weekend)
 
     def _latest_observed(self, hour, issued):
         """The same hour of day on the most recent day observed at `issued`."""
@@ -167,7 +185,13 @@ class Forecast:
             return self.actual[hour]
         if self.method == "persistence":
             return self.actual[self._latest_observed(hour, issued)]
-        if self.method == "profile":
+        if self.method == "learned":
+            k = hour - issued + 1
+            if k <= self.leads:
+                v = self.learned[k - 1][issued]
+                if v == v:                       # not NaN: the model has a fit
+                    return v
+        if self.method in ("profile", "learned"):
             last = issued - 1
             anomaly = self.actual[last] - self.profile[last] if last >= 0 else 0.0
             return (self.profile[self._latest_observed(hour, issued)]
@@ -208,6 +232,7 @@ class Config:
     tz: str = None                   # None = from the carbon file name, else UTC
     forecast: str = "persistence"    # one of FORECASTS
     forecast_error: float = 0.1      # relative error for the noisy forecast
+    profile_days: int = Forecast.PROFILE_DAYS  # days the profile forecast averages
     slack: object = "tight"          # profile name or whole hours for all jobs
     seed: int = 42
     cores: int = 1
@@ -215,6 +240,12 @@ class Config:
     urgent_slack: int = 1            # jobs with slack <= this are urgent
     threshold: float = None          # absolute Threshold cutoff, gCO2/kWh
     threshold_pct: float = None      # or a percentile of the next 24 h
+    # Real jobs from a Parallel Workloads Archive log instead of synthetic
+    # ones (see traces.py); num_jobs and slack are then not used.
+    trace: str = None                # SWF file, e.g. data/traces/HPC2N-...swf.gz
+    trace_slack: str = "stretch"     # "stretch" or "wait"
+    trace_stretch: float = 2.0       # deadline = arrival + stretch * runtime
+    trace_skip_days: int = 0         # start this many days into the log
     # Switches that bring back the naive evaluation, for comparison only:
     policies: tuple = tuple(POLICIES)  # which to run; FIFO is always run
     misses: str = "late"             # "drop": missed jobs never run (0 g)
@@ -233,12 +264,23 @@ class Config:
             raise ValueError(f"unknown policies {sorted(unknown)}")
         if self.forecast not in FORECASTS:
             raise ValueError(f"unknown forecast {self.forecast!r}")
+        if self.profile_days < 1:
+            raise ValueError("profile_days must be >= 1")
         if self.forecast_error < 0:
             raise ValueError("forecast_error must be >= 0")
         if self.misses not in ("late", "drop"):
             raise ValueError(f"misses must be 'late' or 'drop'")
         if self.threshold is not None and self.threshold_pct is not None:
             raise ValueError("give threshold or threshold_pct, not both")
+        if self.trace is not None:
+            if not os.path.exists(self.trace):
+                raise ValueError(f"trace file not found: {self.trace}")
+            if self.trace_slack not in ("stretch", "wait"):
+                raise ValueError("trace_slack must be 'stretch' or 'wait'")
+            if self.trace_stretch < 1:
+                raise ValueError("trace_stretch must be >= 1")
+            if self.midnight_cutoff:
+                raise ValueError("midnight_cutoff does not apply to traces")
         if not (isinstance(self.slack, int) or self.slack in SLACK_PROFILES):
             raise ValueError(f"unknown slack profile {self.slack!r}")
         self.time_zone()
@@ -279,7 +321,18 @@ def hours_between(t0, t):
 def make_jobs(cfg, tz, t0):
     """Jobs for the warm-up and scored days, with arrival and deadline as
     hour indexes from t0. Each day's jobs come from their own seed, so a day
-    gets the same jobs whatever the zone or the number of days simulated."""
+    gets the same jobs whatever the zone or the number of days simulated.
+    With cfg.trace, the jobs come from that log instead (traces.py)."""
+    if cfg.trace:
+        from traces import trace_jobs
+        jobs = trace_jobs(cfg.trace, cfg.day - timedelta(days=cfg.warmup),
+                          cfg.days + cfg.warmup, tz, t0, hours_between, cfg.cores,
+                          cfg.trace_slack, cfg.trace_stretch, cfg.trace_skip_days)
+        first = cfg.day.isoformat()
+        for i, j in enumerate(jobs):
+            j["id"] = i
+            j["scored"] = j["date"] >= first
+        return jobs
     jobs = []
     for d in range(-cfg.warmup, cfg.days):
         day = cfg.day + timedelta(days=d)
@@ -343,12 +396,16 @@ def run_policy(policy_fn, jobs, forecast, cores, hours, threshold, threshold_pct
 
 def score(policy, jobs, starts, forecast, offset):
     """Result rows for the scored jobs, with emissions from actual carbon.
-    A job that never ran (start None) gets 0 g and empty times."""
+    A job that never ran (start None) gets 0 g and empty times. A start may
+    also be the list of hours a paused job ran in."""
     rows = []
     for job in jobs:
         if not job["scored"]:
             continue
         start = starts[job["id"]]
+        ran = start if isinstance(start, list) else None
+        if ran is not None:
+            start = ran[0]
         row = {
             "job_id": job["id"],
             "date": job["date"],
@@ -362,19 +419,23 @@ def score(policy, jobs, starts, forecast, offset):
         if start is None:
             row.update(start_time=None, completion_time=None, delay=None,
                        emissions_gco2=0.0, forecast_emissions_gco2=0.0,
-                       deadline_miss=True, lateness=None)
+                       deadline_miss=True, lateness=None, pauses=0)
         else:
-            end = start + job["runtime"]
+            if ran is None:
+                ran = list(range(start, start + job["runtime"]))
+            end = ran[-1] + 1
+            planned = forecast.at(job["arrival"])
             row.update(
                 start_time=start - offset,
                 completion_time=end - offset,
                 delay=start - job["arrival"],
                 emissions_gco2=round(
-                    calculate_emissions(job, start, forecast.actual), 4),
+                    pausable_emissions(job, ran, forecast.actual), 4),
                 forecast_emissions_gco2=round(
-                    calculate_emissions(job, start, forecast.at(job["arrival"])), 4),
+                    pausable_emissions(job, ran, planned), 4),
                 deadline_miss=end > job["deadline"],
                 lateness=max(0, end - job["deadline"]),
+                pauses=sum(b != a + 1 for a, b in zip(ran, ran[1:])),
             )
         rows.append(row)
     return rows
@@ -420,7 +481,9 @@ def setup(cfg, t0=None, hours=None):
         actual = [SYNTHETIC_CARBON[(t0 + i * HOUR).hour] for i in range(hours)]
         filled = [False] * hours
         source = "built-in synthetic curve (repeats daily)"
-    forecast = Forecast(actual, cfg.forecast, cfg.forecast_error, cfg.seed)
+    weekend = [(t0 + i * HOUR).astimezone(tz).weekday() >= 5 for i in range(hours)]
+    forecast = Forecast(actual, cfg.forecast, cfg.forecast_error, cfg.seed, weekend,
+                        cfg.profile_days)
     return Setup(jobs, actual, filled, forecast, hours, scored, t0, tz, source)
 
 
@@ -449,6 +512,9 @@ def simulate(cfg):
             # ones, and reserving cores only pushes flexible jobs later.
             starts = fn(jobs, forecast.at, cfg.cores, hours, 0,
                         cfg.urgent_slack, drop_late=cfg.misses == "drop")
+        elif fn is hourly_pausable:
+            starts = fn(jobs, forecast.at, cfg.cores, hours, cfg.urgent_slack,
+                        drop_late=cfg.misses == "drop")
         else:
             starts = run_policy(fn, jobs, forecast, cfg.cores, hours,
                                 threshold, threshold_pct,
@@ -457,7 +523,7 @@ def simulate(cfg):
         results += rows
         used_filled += sum(filled[r["start_time"] + offset + k]
                            for r in rows if r["start_time"] is not None
-                           for k in range(r["runtime"]))
+                           for k in range(r["completion_time"] - r["start_time"]))
 
     info = {
         "source": source,
@@ -505,6 +571,7 @@ def summarize(results):
             "avg_delay": mean([r["delay"] for r in rows if r["delay"] is not None]),
             "avg_lateness": mean(late),
             "max_lateness": max(late, default=0),
+            "paused_pct": 100 * sum(r["pauses"] > 0 for r in rows) / len(rows),
             "by_type": by_type,
         }
     return out
@@ -570,7 +637,8 @@ def parse_args(argv=None):
                    help="carbon forecast the policies decide on (default: "
                         "persistence, i.e. the same hour on the last observed "
                         "day; profile: 7-day average for each hour, adjusted "
-                        "by the latest hour)")
+                        "by the latest hour; learned: a linear model refitted "
+                        "weekly on the last 8 weeks)")
     p.add_argument("--forecast-error", type=float, default=0.1,
                    help="standard deviation of the relative error for "
                         "--forecast noisy (default 0.1)")
@@ -585,7 +653,7 @@ def parse_args(argv=None):
                    help="parallel cores available each hour (default 1)")
     p.add_argument("--reserve", type=int, default=0,
                    help="cores Threshold and Carbon-Min keep free in every "
-                        "hour for urgent jobs (default 0; FIFO and Hourly "
+                        "hour for urgent jobs (default 0; FIFO, Hourly and Pausable "
                         "ignore it)")
     p.add_argument("--urgent-slack", type=int, default=1,
                    help="jobs with at most this many hours of slack are "
@@ -597,6 +665,18 @@ def parse_args(argv=None):
                    help="Threshold-policy cutoff as a percentile of the "
                         "forecast for the 24 h after each job arrives "
                         f"(default {DEFAULT_THRESHOLD_PCT} with --carbon)")
+    p.add_argument("--trace", metavar="SWF",
+                   help="real jobs from a Parallel Workloads Archive log (.swf "
+                        "or .swf.gz) instead of synthetic ones; NUM_JOBS and "
+                        "--slack are then ignored (see traces.py)")
+    p.add_argument("--trace-slack", choices=("stretch", "wait"), default="stretch",
+                   help="slack for trace jobs: stretch (may finish up to "
+                        "--trace-stretch times their runtime after arriving, "
+                        "default) or wait (the time they waited on the real "
+                        "machine)")
+    p.add_argument("--trace-stretch", type=float, default=2.0,
+                   help="with --trace-slack stretch: deadline = arrival + "
+                        "STRETCH x runtime (default 2)")
     p.add_argument("--policies", nargs="+", choices=list(POLICIES)[1:],
                    default=list(POLICIES)[1:], metavar="POLICY",
                    help="policies to compare with FIFO (default: all of "
@@ -626,7 +706,8 @@ def parse_args(argv=None):
         forecast_error=args.forecast_error, slack=args.slack, seed=args.seed,
         cores=args.cores, reserve=args.reserve, urgent_slack=args.urgent_slack,
         threshold=args.threshold, threshold_pct=args.threshold_pct,
-        policies=tuple(args.policies),
+        policies=tuple(args.policies), trace=args.trace,
+        trace_slack=args.trace_slack, trace_stretch=args.trace_stretch,
         misses="drop" if args.drop_misses else "late",
         midnight_cutoff=args.midnight_cutoff,
     )
@@ -661,7 +742,12 @@ def main():
           f"{cfg.warmup} warm-up), local time {info['tz']}")
     print(f"Forecast:  {forecast_desc}")
     print(f"Threshold: {how}")
-    print(f"Jobs:      {cfg.num_jobs} per day (seed {cfg.seed}, {slack_desc})")
+    if cfg.trace:
+        rule = (f"deadline at {cfg.trace_stretch:g}x runtime" if cfg.trace_slack == "stretch"
+                else "slack = time waited on the real machine")
+        print(f"Jobs:      from {cfg.trace} ({rule})")
+    else:
+        print(f"Jobs:      {cfg.num_jobs} per day (seed {cfg.seed}, {slack_desc})")
     print(f"Cores:     {cfg.cores}" + (
         f", {cfg.reserve} kept free by Threshold and Carbon-Min for jobs "
         f"with slack <= {cfg.urgent_slack} h" if cfg.reserve else ""))

@@ -14,12 +14,28 @@ Experiments (each varies one thing from BASE, in every zone):
   slack     the same slack for every job, from 0 h to a week
   forecast  perfect, noisy, profile and persistence forecasts
   load      jobs per day, i.e. how busy the cores are (Carbon-Min and Hourly)
-  improve   the profile forecast and hour-by-hour scheduling, alone and together
+  improve   the profile and learned forecasts, hour-by-hour scheduling, and
+            pause and resume (Pausable), alone and together
   accuracy  forecast error by hours ahead (no simulation)
+  history   how many past days the profile forecast averages (1 to 14):
+            forecast error, and the Hourly policy's savings
   bound     the best possible schedule, from a linear program that knows the
             future (optimal.py); slow, so it runs on at most 3 processes
-  spatial   moving jobs between regions as well as in time (spatial.py)
+  spatial   moving jobs between regions as well as in time (spatial.py),
+            with realistic transfer costs
+  movecost  moving jobs in Europe with free, realistic and heavy transfer costs
+  spatial_improve  moving jobs in Europe with the profile, learned and perfect
+            forecasts, with and without pause and resume
+  spatial_history  moving jobs in Europe, profile forecast averaging 1 to 14 days
+  trace     real jobs (HPC2N log, Parallel Workloads Archive; see traces.py):
+            the policies and forecasts of `improve`, and slack = real wait
+  trace_bound    the best possible schedule for the real jobs
+  trace_spatial  moving the real jobs between Germany, France and Great Britain
+            The trace experiments split the year into 4 quarters, each
+            replaying a different part of the log, in place of seeds.
   timeline  figure only: one sample day of each policy's schedule
+  stats     paired significance tests between configurations, from the saved
+            *_runs.csv files (significance.py; writes stats_tests.csv)
   summary   figures only, from the saved CSVs: the whole story per zone
             (fig_headline), 2023 vs 2024 (fig_holdout), and savings against
             missed deadlines for every configuration (fig_tradeoff)
@@ -57,13 +73,32 @@ ZONES = {
     "FR": ("France", "data/em_FR_{year}_hourly.csv"),
     "GB": ("Great Britain", "data/uk_{year}_hourly.csv"),
     "CA": ("California", "data/em_US-CAL-CISO_{year}_hourly.csv"),
+    # Only in the spatial experiments: a hydro grid and a coal grid.
+    "NO": ("Norway", "data/em_NO-NO1_{year}_hourly.csv"),
+    "PL": ("Poland", "data/em_PL_{year}_hourly.csv"),
 }
-# Groups of regions that share work in the spatial experiment.
+DEFAULT_ZONES = ("DE", "FR", "GB", "CA")    # zones of the one-region experiments
+ZONE_TZ = {"DE": "Europe/Berlin", "FR": "Europe/Paris", "GB": "Europe/London",
+           "CA": "America/Los_Angeles", "NO": "Europe/Oslo", "PL": "Europe/Warsaw"}
+# Groups of regions that share work in the spatial experiments.
 REGION_SETS = {
     "Europe": ("DE", "FR", "GB"),
     "All four": ("DE", "FR", "GB", "CA"),
+    "Europe + NO, PL": ("DE", "FR", "GB", "NO", "PL"),
+    "Poland + Norway": ("PL", "NO"),
 }
+SPATIAL_EXPS = ("spatial", "movecost", "spatial_improve", "spatial_history",
+                "trace_spatial")
+BOUND_EXPS = ("bound", "trace_bound")
+# Real jobs: the cleaned HPC2N log (see README, "Real job traces").
+TRACE_EXPS = ("trace", "trace_bound", "trace_spatial")
+TRACE_FILE = "data/traces/HPC2N-2002-2.2-cln.swf.gz"
+TRACE_CORES = 360        # 1.5x the real 240: run times are rounded up to hours
+TRACE_QUARTERS = 4       # the year in 4 parts, each a different part of the log
+TRACE_REGION_OFFSET = 7  # days between the parts of the log each region replays
 BOUND_WORKERS = 3                           # each LP needs a few GB of memory
+MOVECOST_SET = "Europe"                     # regions in the movecost experiment
+HISTORY_DAYS = (1, 2, 3, 5, 7, 14)          # profile lengths in the history experiment
 
 
 def zone_file(zone, year):
@@ -122,7 +157,8 @@ def experiments(base):
             ("Noisy 20%", 2, "", dict(forecast="noisy", forecast_error=0.2)),
             ("Noisy 30%", 3, "", dict(forecast="noisy", forecast_error=0.3)),
             ("Profile", 4, "", dict(forecast="profile")),
-            ("Persistence", 5, "", dict(forecast="persistence")),
+            ("Learned", 5, "", dict(forecast="learned")),
+            ("Persistence", 6, "", dict(forecast="persistence")),
         ],
         "load": [(f"{n} jobs/day", n, "",
                   dict(num_jobs=n, policies=("Carbon-Min", "Hourly")))
@@ -134,14 +170,59 @@ def experiments(base):
             ("Hourly, yesterday", 2, "Hourly", dict(policies=("Hourly",))),
             ("Hourly, profile", 3, "Hourly",
              dict(forecast="profile", policies=("Hourly",))),
-            ("Hourly, perfect", 4, "Hourly",
+            ("Hourly, learned", 4, "Hourly",
+             dict(forecast="learned", policies=("Hourly",))),
+            ("Pausable, profile", 5, "Pausable",
+             dict(forecast="profile", policies=("Pausable",))),
+            ("Pausable, learned", 6, "Pausable",
+             dict(forecast="learned", policies=("Pausable",))),
+            ("Hourly, perfect", 7, "Hourly",
              dict(forecast="perfect", policies=("Hourly",))),
+            ("Pausable, perfect", 8, "Pausable",
+             dict(forecast="perfect", policies=("Pausable",))),
         ],
         # The bound knows the future; it is shown with the improvements.
-        "bound": [("Best possible", 5, "Optimal", dict(policies=()))],
+        # "pausing" in the label lets flexible jobs pause, as Pausable does.
+        "bound": [("Best possible", 9, "Optimal", dict(policies=())),
+                  ("Best possible, pausing", 10, "Optimal", dict(policies=()))],
         # zone is a region set here; the profile forecast throughout.
         "spatial": [(name, i, "", dict(forecast="profile"))
                     for i, name in enumerate(REGION_SETS)],
+        "history": [(f"{d} days", d, "Hourly",
+                     dict(forecast="profile", profile_days=d, policies=("Hourly",)))
+                    for d in HISTORY_DAYS],
+        # zone is MOVECOST_SET; series names the transfer-cost scenario.
+        "movecost": [(name, i, name, dict(forecast="profile"))
+                     for i, name in enumerate(("free", "realistic", "heavy"))],
+        # zone is MOVECOST_SET; "pausing" in the label lets flexible jobs pause.
+        "spatial_improve": [
+            (f"{fc}{', pausing' if p else ''}", i, "", dict(forecast=fc))
+            for i, (fc, p) in enumerate((("profile", False), ("learned", False),
+                                         ("learned", True), ("perfect", False),
+                                         ("perfect", True)))],
+        "spatial_history": [(f"{d} days", d, "",
+                             dict(forecast="profile", profile_days=d))
+                            for d in HISTORY_DAYS],
+        # Real jobs; see make_tasks for how the year is split.
+        "trace": [
+            ("Carbon-Min, yesterday", 0, "Carbon-Min", dict(policies=("Carbon-Min",))),
+            ("Hourly, profile", 1, "Hourly",
+             dict(forecast="profile", policies=("Hourly",))),
+            ("Hourly, learned", 2, "Hourly",
+             dict(forecast="learned", policies=("Hourly",))),
+            ("Pausable, learned", 3, "Pausable",
+             dict(forecast="learned", policies=("Pausable",))),
+            ("Hourly, perfect", 4, "Hourly",
+             dict(forecast="perfect", policies=("Hourly",))),
+            ("Pausable, perfect", 5, "Pausable",
+             dict(forecast="perfect", policies=("Pausable",))),
+            ("Pausable, learned, slack = real wait", 6, "Pausable",
+             dict(forecast="learned", trace_slack="wait", policies=("Pausable",))),
+        ],
+        "trace_bound": [("Best possible", 7, "Optimal", dict(policies=())),
+                        ("Best possible, pausing", 8, "Optimal", dict(policies=()))],
+        "trace_spatial": [(label, i, "", dict(forecast="learned"))
+                          for i, label in enumerate(("learned", "learned, pausing"))],
     }
 
 
@@ -156,8 +237,21 @@ DESCRIPTIONS = {
     "bound": "best possible schedule (LP with the actual carbon and all jobs "
              "known in advance)",
     "spatial": "moving flexible jobs between regions (16 cores and 100 jobs/day "
-               "each, profile forecast); home = time only, space = region only, "
-               "both = region and time",
+               "each, profile forecast, realistic transfer costs); home = time "
+               "only, space = region only, both = region and time",
+    "history": "days of history the profile forecast averages (Hourly policy)",
+    "spatial_improve": "moving jobs in Europe (realistic transfer costs) with "
+                       "better forecasts and pause and resume; home = time "
+                       "only, both = region and time",
+    "spatial_history": "moving jobs in Europe: days the profile forecast averages",
+    "trace": f"real jobs (HPC2N log, {TRACE_CORES} cores; mean over "
+             f"{TRACE_QUARTERS} quarters of the year)",
+    "trace_bound": "best possible schedule for the real jobs",
+    "trace_spatial": f"moving real jobs in {MOVECOST_SET} (realistic transfer "
+                     "costs, learned forecast); home = time only, both = "
+                     "region and time",
+    "movecost": "moving jobs in Europe: free, realistic (1 h, 1x data) and "
+                "heavy (3 h, 5x data) transfers",
 }
 
 
@@ -166,14 +260,20 @@ DESCRIPTIONS = {
 def run_one(task):
     """Worker: one simulation; returns a row per policy."""
     exp, zone, label, x, series, seed, cfg = task
-    if exp == "bound":
+    if exp in BOUND_EXPS:
         from optimal import bound_summary
-        metrics = {"Optimal": bound_summary(cfg)}
-    elif exp == "spatial":
-        from spatial import run_spatial
-        cfgs = [replace(cfg, carbon=zone_file(z, cfg.day.year))
-                for z in REGION_SETS[zone]]
-        metrics = run_spatial(cfgs)
+        metrics = {"Optimal": bound_summary(cfg, pausable="pausing" in label)}
+    elif exp in SPATIAL_EXPS:
+        from spatial import MODES, MOVE_COSTS, run_spatial
+        # With a trace, each region replays a different part of the log.
+        cfgs = [replace(cfg, carbon=zone_file(z, cfg.day.year),
+                        trace_skip_days=cfg.trace_skip_days
+                        + (TRACE_REGION_OFFSET * i if cfg.trace else 0))
+                for i, z in enumerate(REGION_SETS[zone])]
+        modes = MODES if exp in ("spatial", "movecost") else ("home", "both")
+        metrics = run_spatial(cfgs, modes=modes,
+                              cost=MOVE_COSTS[series or "realistic"],
+                              pausable="pausing" in label)
     else:
         results, _ = simulate(cfg)
         metrics = summarize(results)
@@ -190,20 +290,43 @@ def run_one(task):
             "emissions_g": round(s["emissions"], 2),
             "jobs": s["n"],
             "moved_pct": round(s.get("moved_pct", 0.0), 4),
+            "transfer_pct": round(s.get("transfer_pct", 0.0), 4),
+            "paused_pct": round(s.get("paused_pct", 0.0), 4),
         })
     return rows
 
 
 def make_tasks(exp, settings, base, zones, seeds):
     tasks = []
-    if exp == "spatial":
-        # One task per region set; `zone` holds the set's name.
+    if exp in TRACE_EXPS:
+        # The log is fixed, so seeds would repeat the same jobs. Instead the
+        # days are split into TRACE_QUARTERS parts ("seed" q), part q
+        # replaying the log from day q * part on.
+        part = max(1, base.days // TRACE_QUARTERS)
+        names = [MOVECOST_SET] if exp == "trace_spatial" else zones
+        if exp == "trace_spatial" and not set(REGION_SETS[MOVECOST_SET]) <= set(zones):
+            return tasks
+        for zone in names:
+            for label, x, series, changes in settings:
+                for q in range(TRACE_QUARTERS):
+                    cfg = replace(base, num_jobs=1, trace=TRACE_FILE, cores=TRACE_CORES,
+                                  day=base.day + timedelta(days=part * q), days=part,
+                                  trace_skip_days=part * q, seed=q,
+                                  carbon=None if exp == "trace_spatial"
+                                  else zone_file(zone, base.day.year), **changes)
+                    tasks.append((exp, zone, label, x, series, q, cfg))
+        return tasks
+    if exp in SPATIAL_EXPS:
+        # One task per region set; `zone` holds the set's name. A set runs
+        # if its regions are among --zones, or are spatial-only zones.
+        allowed = set(zones) | (set(ZONES) - set(DEFAULT_ZONES))
         for label, x, series, changes in settings:
-            if not set(REGION_SETS[label]) <= set(zones):
+            name = label if exp == "spatial" else MOVECOST_SET
+            if not set(REGION_SETS[name]) <= allowed:
                 continue
             for seed in range(seeds):
                 cfg = replace(base, seed=seed, **changes)
-                tasks.append((exp, label, label, x, series, seed, cfg))
+                tasks.append((exp, name, label, x, series, seed, cfg))
         return tasks
     for zone in zones:
         for label, x, series, changes in settings:
@@ -223,7 +346,10 @@ def summarise_runs(rows):
     for (exp, zone, label, x, series, policy), rs in groups.items():
         row = {"experiment": exp, "zone": zone, "setting": label, "x": x,
                "series": series, "policy": policy, "seeds": len(rs)}
-        for m in ("saving_pct", "miss_pct", "avg_delay_h"):
+        for m in ("saving_pct", "miss_pct", "avg_delay_h", "moved_pct",
+                  "transfer_pct", "paused_pct"):
+            if m not in rs[0]:
+                continue
             vals = [float(r[m]) for r in rs]
             row[m] = round(mean(vals), 3)
             row[m + "_sd"] = round(stdev(vals), 3) if len(vals) > 1 else 0.0
@@ -242,8 +368,10 @@ def read_csv(path):
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
-        for k in ("x", "saving_pct", "miss_pct", "avg_delay_h",
-                  "saving_pct_sd", "miss_pct_sd", "avg_delay_h_sd"):
+        for k in ("x", "saving_pct", "miss_pct", "avg_delay_h", "moved_pct",
+                  "transfer_pct", "paused_pct", "saving_pct_sd", "miss_pct_sd",
+                  "avg_delay_h_sd", "moved_pct_sd", "transfer_pct_sd",
+                  "paused_pct_sd"):
             if k in r:
                 r[k] = float(r[k])
     return rows
@@ -267,17 +395,21 @@ def print_table(exp, summary):
 
 # ------------------------------------------------------------------ accuracy
 
-def forecast_accuracy(zones, year, methods=("persistence", "profile")):
+def forecast_accuracy(zones, year, methods=("persistence", "profile", "learned"),
+                      profile_days=None):
     """Mean absolute error of each forecast by hours ahead, over a year, as a
     percentage of the zone's mean carbon intensity. A forecast is issued at
     every hour from the 8th day on (so the profile has a week of history)."""
     rows = []
     for zone in zones:
         by_hour = read_carbon_csv(zone_file(zone, year))
-        actual = [by_hour[t] for t in sorted(by_hour)]
+        hours = sorted(by_hour)
+        actual = [by_hour[t] for t in hours]
+        tz = ZoneInfo(ZONE_TZ[zone])
+        weekend = [t.astimezone(tz).weekday() >= 5 for t in hours]
         level = mean(actual)
         for method in methods:
-            f = Forecast(actual, method)
+            f = Forecast(actual, method, weekend=weekend, profile_days=profile_days)
             err = [0.0] * ACCURACY_LEADS
             issues = range(24 * 7, len(actual) - ACCURACY_LEADS)
             for t in issues:
@@ -290,6 +422,25 @@ def forecast_accuracy(zones, year, methods=("persistence", "profile")):
                              "mae_gco2": round(mae, 3),
                              "mae_pct": round(100 * mae / level, 3)})
     return rows
+
+
+def history_accuracy(zones, year):
+    """Profile-forecast error for each length of history in HISTORY_DAYS."""
+    rows = []
+    for d in HISTORY_DAYS:
+        for r in forecast_accuracy(zones, year, ("profile",), profile_days=d):
+            rows.append({"days": d, **r})
+    return rows
+
+
+def print_history(rows):
+    print("\nhistory: profile forecast error (% of the zone's mean) by days averaged")
+    leads = (1, 6, 24)
+    zones = list(dict.fromkeys(r["zone"] for r in rows))
+    print(f"  {'days':>4s}" + "".join(f"{f'{z} {h}h':>10s}" for z in zones for h in leads))
+    for d in HISTORY_DAYS:
+        got = {(r["zone"], r["hours_ahead"]): r["mae_pct"] for r in rows if r["days"] == d}
+        print(f"  {d:4d}" + "".join(f"{got[z, h]:10.1f}" for z in zones for h in leads))
 
 
 def print_accuracy(rows):
@@ -361,9 +512,15 @@ def bars_per_zone(plt, summary, title, path):
     for each setting, one column per zone."""
     zones = [z for z in ZONE_STYLE if pick(summary, zone=z)]
     bars = len({(r["setting"], r["series"]) for r in summary})
-    fig, axes = plt.subplots(2, len(zones), figsize=(max(2.6, 0.7 * bars) * len(zones), 4.6),
+    # Many bars: put the zones on two rows of panels, so it stays readable.
+    per_row = len(zones) if bars * len(zones) <= 28 else (len(zones) + 1) // 2
+    rows_of_zones = (len(zones) + per_row - 1) // per_row
+    fig, grid = plt.subplots(2 * rows_of_zones, per_row,
+                             figsize=(max(2.6, 0.7 * bars) * per_row, 4.6 * rows_of_zones),
                              sharey="row", sharex="col", squeeze=False,
-                             gridspec_kw={"height_ratios": [3, 1.4]})
+                             gridspec_kw={"height_ratios": [3, 1.4] * rows_of_zones})
+    axes = [[grid[2 * (i // per_row) + k][i % per_row] for i in range(len(zones))]
+            for k in (0, 1)]
     for col, zone in enumerate(zones):
         rows = sorted((r for r in pick(summary, zone=zone)
                        if r["policy"] == (r["series"] or "Carbon-Min")),
@@ -384,8 +541,12 @@ def bars_per_zone(plt, summary, title, path):
         # Wrap at word breaks only, so "Noisy 10%" stacks and long words stay whole.
         axes[1][col].set_xticks(xs, [textwrap.fill(r["setting"], 6, break_long_words=False)
                                      for r in rows], fontsize=7)
-    axes[0][0].set_ylabel("CO₂ saved vs FIFO (%)")
-    axes[1][0].set_ylabel("missed\ndeadlines (%)")
+    for k in range(rows_of_zones):
+        grid[2 * k][0].set_ylabel("CO₂ saved vs FIFO (%)")
+        grid[2 * k + 1][0].set_ylabel("missed\ndeadlines (%)")
+    for i in range(len(zones), rows_of_zones * per_row):     # unused panels
+        grid[2 * (i // per_row)][i % per_row].set_visible(False)
+        grid[2 * (i // per_row) + 1][i % per_row].set_visible(False)
     fig.suptitle(title, fontsize=11)
     fig.tight_layout()
     fig.savefig(path)
@@ -423,6 +584,156 @@ def fig_spatial(plt, summary, path):
     axes[0][0].set_ylabel("CO₂ saved vs FIFO (%)")
     axes[1][0].set_ylabel("missed\ndeadlines (%)")
     fig.suptitle("Moving flexible jobs between regions", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+SPATIAL_MODE_STYLE = {"home": ("time only", "#f47230", "s"),
+                      "both": ("region and time", BAR, "o")}
+
+
+def fig_spatial_improve(plt, summary, path, title=None):
+    """Saved and missed, for each forecast and pausing choice, time only vs
+    region and time."""
+    labels = list(dict.fromkeys(r["setting"] for r in sorted(summary, key=lambda r: r["x"])))
+    fig, axes = plt.subplots(2, 1, figsize=(6.4, 5.0), sharex=True,
+                             gridspec_kw={"height_ratios": [3, 1.4]})
+    width = 0.38
+    for k, (mode, (name, colour, _)) in enumerate(SPATIAL_MODE_STYLE.items()):
+        rows = [pick(summary, setting=l, policy=mode) for l in labels]
+        rows = [r[0] for r in rows if r]
+        xs = [i + (k - 0.5) * width for i in range(len(rows))]
+        for ax, metric in ((axes[0], "saving_pct"), (axes[1], "miss_pct")):
+            ys = [r[metric] for r in rows]
+            ax.bar(xs, ys, width=width, color=colour, edgecolor="white", linewidth=2,
+                   label=name if ax is axes[0] else None,
+                   yerr=[r[metric + "_sd"] for r in rows], capsize=2,
+                   error_kw={"elinewidth": 1, "ecolor": INK})
+            for x, y, r in zip(xs, ys, rows):
+                ax.annotate(f"{y:.1f}", (x, y + r[metric + "_sd"]), xytext=(0, 2),
+                            textcoords="offset points", ha="center", fontsize=7)
+            ax.margins(y=0.2)
+    axes[1].set_xticks(range(len(labels)), [l.replace(", ", ",\n") for l in labels],
+                       fontsize=8)
+    axes[0].set_ylabel("CO₂ saved vs FIFO (%)")
+    axes[1].set_ylabel("missed\ndeadlines (%)")
+    axes[0].legend(fontsize=8, loc="upper left")
+    axes[0].set_title(title or f"Moving jobs ({MOVECOST_SET}, realistic transfer "
+                      "costs): forecast and pause and resume", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_spatial_history(plt, summary, path):
+    """Savings against the days the profile forecast averages, time only vs
+    region and time."""
+    fig, ax = plt.subplots(figsize=(5.2, 3.4))
+    for mode, (name, colour, marker) in SPATIAL_MODE_STYLE.items():
+        rows = sorted(pick(summary, policy=mode), key=lambda r: r["x"])
+        xs, ys = [r["x"] for r in rows], [r["saving_pct"] for r in rows]
+        ax.errorbar(xs, ys, yerr=[r["saving_pct_sd"] for r in rows], color=colour,
+                    marker=marker, markeredgecolor="white", markeredgewidth=1,
+                    capsize=2, elinewidth=1)
+        ax.annotate(name, (xs[-1], ys[-1]), xytext=(6, 0), textcoords="offset points",
+                    va="center", fontsize=8, color=INK)
+    ax.axvline(Forecast.PROFILE_DAYS, color=MUTED, linewidth=1, linestyle="--")
+    ax.set_xscale("log")
+    ax.set_xticks(HISTORY_DAYS, [str(d) for d in HISTORY_DAYS])
+    ax.minorticks_off()
+    ax.set_xlim(right=40)
+    ax.set_ylim(bottom=0)
+    ax.set_xlabel("days the profile forecast averages")
+    ax.set_ylabel("CO₂ saved vs FIFO (%)")
+    ax.set_title(f"Moving jobs ({MOVECOST_SET}): how much history the forecast "
+                 f"needs\n(dashed: {Forecast.PROFILE_DAYS} days, the default)", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_movecost(plt, summary, path):
+    """CO2 saved by moving jobs, for each transfer-cost scenario, with the
+    share of emissions spent on moving data."""
+    modes = [("space", "region only", "#f47230"), ("both", "region and time", BAR)]
+    scenarios = [n for n in ("free", "realistic", "heavy") if pick(summary, setting=n)]
+    fig, ax = plt.subplots(figsize=(5.6, 3.6))
+    width = 0.38
+    for k, (mode, label, colour) in enumerate(modes):
+        rows = [pick(summary, setting=n, policy=mode)[0] for n in scenarios]
+        xs = [i + (k - 0.5) * width for i in range(len(rows))]
+        ax.bar(xs, [r["saving_pct"] for r in rows], width=width, color=colour,
+               edgecolor="white", linewidth=2, label=label,
+               yerr=[r["saving_pct_sd"] for r in rows], capsize=2,
+               error_kw={"elinewidth": 1, "ecolor": INK})
+        for x, r in zip(xs, rows):
+            top = r["saving_pct"] + r["saving_pct_sd"]
+            ax.annotate(f"{r['saving_pct']:.1f}", (x, top), xytext=(0, 11),
+                        textcoords="offset points", ha="center", fontsize=7.5)
+            ax.annotate(f"{r.get('transfer_pct', 0):.0f}% transfer", (x, top),
+                        xytext=(0, 2), textcoords="offset points", ha="center",
+                        fontsize=5.5, color=MUTED)
+    home = pick(summary, setting=scenarios[0], policy="home")
+    if home:
+        ax.axhline(home[0]["saving_pct"], color=MUTED, linewidth=1, linestyle="--")
+        ax.annotate(f"time only: {home[0]['saving_pct']:.1f}",
+                    (len(scenarios) - 0.5, home[0]["saving_pct"]), xytext=(0, 3),
+                    textcoords="offset points", ha="right", fontsize=7, color=MUTED)
+    names = {"free": "free\n(no delay, no data)", "realistic": "realistic\n(1 h, 1x data)",
+             "heavy": "heavy\n(3 h, 5x data)"}
+    ax.set_xticks(range(len(scenarios)), [names[n] for n in scenarios], fontsize=8)
+    ax.set_ylabel("CO₂ saved vs FIFO (%)")
+    ax.margins(y=0.2)
+    ax.legend(fontsize=8, loc="upper right")
+    ax.set_title(f"Cost of moving jobs between regions ({MOVECOST_SET}); "
+                 "transfer = share of\nemissions from sending data", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_history(plt, acc, sims, path, base):
+    """How many past days the profile forecast averages: its error a day
+    ahead, and the Hourly policy's savings, per zone."""
+    for r in acc:
+        r["days"], r["hours_ahead"] = int(r["days"]), int(r["hours_ahead"])
+        r["mae_pct"] = float(r["mae_pct"])
+    panels = 2 if sims else 1
+    fig, axes = plt.subplots(1, panels, figsize=(4.8 * panels, 3.6), squeeze=False)
+    ax = axes[0][0]
+    for zone, (colour, marker) in ZONE_STYLE.items():
+        for lead, style in ((24, "-"), (6, ":")):
+            got = sorted((r for r in acc if r["zone"] == zone and r["hours_ahead"] == lead),
+                         key=lambda r: r["days"])
+            if not got:
+                continue
+            xs, ys = [r["days"] for r in got], [r["mae_pct"] for r in got]
+            ax.plot(xs, ys, color=colour, marker=marker, linestyle=style,
+                    markeredgecolor="white", markeredgewidth=1,
+                    label=ZONES[zone][0] if lead == 24 else None)
+    ax.axvline(Forecast.PROFILE_DAYS, color=MUTED, linewidth=1, linestyle="--")
+    ax.set_xscale("log")
+    ax.set_xticks(HISTORY_DAYS, [str(d) for d in HISTORY_DAYS])
+    ax.minorticks_off()
+    ax.set_xlabel("days averaged (1 = same as yesterday)")
+    ax.set_ylabel("mean abs. error (% of zone mean)")
+    ax.set_ylim(bottom=0)
+    ax.set_title("Forecast error (solid: 24 h ahead, dotted: 6 h)", fontsize=9)
+    ax.legend(fontsize=7, loc="lower left")
+    if sims:
+        ax = axes[0][1]
+        zone_lines(ax, sims, "x", "saving_pct", policy="Hourly", label_end=False)
+        ax.axvline(Forecast.PROFILE_DAYS, color=MUTED, linewidth=1, linestyle="--")
+        ax.set_xscale("log")
+        ax.set_xticks(HISTORY_DAYS, [str(d) for d in HISTORY_DAYS])
+        ax.minorticks_off()
+        ax.set_xlabel("days averaged")
+        ax.set_ylabel("CO₂ saved vs FIFO (%)")
+        ax.set_ylim(bottom=0)
+        ax.set_title("Hourly policy's savings", fontsize=9)
+    fig.suptitle(f"How much history the profile forecast needs, {base.day.year} "
+                 f"(dashed line: {Forecast.PROFILE_DAYS} days, the default)", fontsize=10)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -528,21 +839,30 @@ STAGES = [
     ("Before", "improve", "Carbon-Min, yesterday", "Carbon-Min"),
     ("+ profile\nforecast", "improve", "Carbon-Min, profile", "Carbon-Min"),
     ("+ hour\nby hour", "improve", "Hourly, profile", "Hourly"),
-    ("Best\npossible", "bound", "Best possible", "Optimal"),
+    ("+ learned\nforecast", "improve", "Hourly, learned", "Hourly"),
+    ("+ pause\nand resume", "improve", "Pausable, learned", "Pausable"),
+    ("Best\npossible", "bound", "Best possible, pausing", "Optimal"),
 ]
 # Configurations in the trade-off figure: (experiment, setting, policy,
-# forecast). Colour shows the policy and the marker shows the forecast.
+# forecast, colour key). Colour shows the scheduler (black for the bound
+# without pausing) and the marker shows the forecast.
 CONFIGS = [
-    ("improve", "Carbon-Min, yesterday", "Carbon-Min", "yesterday"),
-    ("improve", "Carbon-Min, profile", "Carbon-Min", "profile"),
-    ("improve", "Hourly, yesterday", "Hourly", "yesterday"),
-    ("improve", "Hourly, profile", "Hourly", "profile"),
-    ("improve", "Hourly, perfect", "Hourly", "perfect"),
-    ("bound", "Best possible", "Optimal", "future known"),
+    ("improve", "Carbon-Min, yesterday", "Carbon-Min", "yesterday", "Carbon-Min"),
+    ("improve", "Carbon-Min, profile", "Carbon-Min", "profile", "Carbon-Min"),
+    ("improve", "Hourly, yesterday", "Hourly", "yesterday", "Hourly"),
+    ("improve", "Hourly, profile", "Hourly", "profile", "Hourly"),
+    ("improve", "Hourly, learned", "Hourly", "learned", "Hourly"),
+    ("improve", "Hourly, perfect", "Hourly", "perfect", "Hourly"),
+    ("improve", "Pausable, profile", "Pausable", "profile", "Pausable"),
+    ("improve", "Pausable, learned", "Pausable", "learned", "Pausable"),
+    ("improve", "Pausable, perfect", "Pausable", "perfect", "Pausable"),
+    ("bound", "Best possible", "Optimal", "future known", "Optimal"),
+    ("bound", "Best possible, pausing", "Optimal", "future known", "Pausable"),
 ]
-POLICY_COLOURS = {"Carbon-Min": "#257de0", "Hourly": "#f47230", "Optimal": INK}
-FORECAST_MARKERS = {"yesterday": "o", "profile": "s", "perfect": "^",
-                    "future known": "*"}
+POLICY_COLOURS = {"Carbon-Min": "#257de0", "Hourly": "#f47230",
+                  "Pausable": "#00b894", "Optimal": INK}
+FORECAST_MARKERS = {"yesterday": "o", "profile": "s", "learned": "D",
+                    "perfect": "^", "future known": "*"}
 NAIVE_COLOUR = "#b6d5f8"          # light step of the bar hue: not a real result
 BEST_COLOUR = "#1757ac"           # dark step: a bound, not a schedule
 YEAR_COLOURS = {2023: "#f47230", 2024: "#257de0"}
@@ -550,7 +870,7 @@ YEAR_COLOURS = {2023: "#f47230", 2024: "#257de0"}
 
 def _summary_rows(folder):
     rows = []
-    for exp in ("pitfalls", "improve", "bound", "spatial"):
+    for exp in ("pitfalls", "improve", "bound", "spatial", "movecost"):
         path = os.path.join(folder, f"{exp}_summary.csv")
         if os.path.exists(path):
             rows += read_csv(path)
@@ -572,7 +892,7 @@ def summary_figures(plt, out, base):
     # --- headline: the story per zone, plus moving jobs between regions.
     spatial = [r for r in rows if r["experiment"] == "spatial" and r["zone"] == "Europe"]
     panels = len(zones) + (1 if spatial else 0)
-    fig, axes = plt.subplots(1, panels, figsize=(3.1 * panels, 3.9), squeeze=False)
+    fig, axes = plt.subplots(1, panels, figsize=(3.7 * panels, 3.9), squeeze=False)
     top = max(r["saving_pct"] for r in rows if r["experiment"] != "spatial") * 1.3
 
     def label_bars(ax, xs, got):
@@ -609,7 +929,8 @@ def summary_figures(plt, out, base):
         label_bars(ax, xs, got)
         ax.set_xticks(xs, [l for l, _ in got], fontsize=6.5)
         ax.set_ylim(0, max(r["saving_pct"] for _, r in got) * 1.25)
-        ax.set_title("Europe, moving jobs\nbetween regions", fontsize=9)
+        ax.set_title("Europe, moving jobs between\nregions (with transfer costs)",
+                     fontsize=9)
         ax.set_facecolor("#f7f7f7")
     fig.suptitle(f"What a carbon-aware scheduler saves, {base.day.year} "
                  "(light: naive evaluation; dark: best possible, future known; "
@@ -622,13 +943,13 @@ def summary_figures(plt, out, base):
     fig, axes = plt.subplots(1, len(zones), figsize=(3.2 * len(zones), 3.4),
                              squeeze=False)
     for ax, zone in zip(axes[0], zones):
-        for e, st, p, fc in CONFIGS:
+        for e, st, p, fc, ck in CONFIGS:
             r = _get(rows, zone, e, st, p)
             if not r:
                 continue
             ax.plot(r["miss_pct"], r["saving_pct"], marker=FORECAST_MARKERS[fc],
-                    markersize=12 if fc == "future known" else 8, linestyle="none",
-                    color=POLICY_COLOURS[p], markeredgecolor="white",
+                    markersize=12 if fc == "future known" else 7, linestyle="none",
+                    color=POLICY_COLOURS[ck], markeredgecolor="white",
                     markeredgewidth=1.2)
         ax.set_title(ZONES[zone][0])
         ax.set_xlabel("missed deadlines (%)")
@@ -644,9 +965,12 @@ def summary_figures(plt, out, base):
                        label=f"{fc} forecast")
                 for fc, m in FORECAST_MARKERS.items() if fc != "future known"]
     handles += [Line2D([], [], color=INK, marker="*", linestyle="none", markersize=10,
-                       label="best possible (future known)")]
-    fig.legend(handles=handles, loc="lower center", ncols=len(handles), fontsize=7,
-               bbox_to_anchor=(0.5, -0.06))
+                       label="best possible"),
+                Line2D([], [], color=POLICY_COLOURS["Pausable"], marker="*",
+                       linestyle="none", markersize=10,
+                       label="best possible, pausing")]
+    fig.legend(handles=handles, loc="lower center", ncols=5, fontsize=7,
+               bbox_to_anchor=(0.5, -0.12))
     fig.suptitle(f"Savings against missed deadlines, {base.day.year}: "
                  "up and to the left is better", fontsize=10)
     fig.tight_layout()
@@ -768,11 +1092,41 @@ def make_figures(out, base, exps):
     if s:
         fig_spatial(plt, s, os.path.join(out, "fig_spatial.png"))
 
+    s = load("movecost") if "movecost" in exps else None
+    if s:
+        fig_movecost(plt, s, os.path.join(out, "fig_movecost.png"))
+
+    s = load("spatial_improve") if "spatial_improve" in exps else None
+    if s:
+        fig_spatial_improve(plt, s, os.path.join(out, "fig_spatial_improve.png"))
+
+    s = load("trace") if "trace" in exps or "trace_bound" in exps else None
+    if s:
+        s += load("trace_bound") or []
+        bars_per_zone(plt, s, f"Real jobs (HPC2N log, {TRACE_CORES} cores): "
+                      "policies, forecasts and the best possible schedule",
+                      os.path.join(out, "fig_trace.png"))
+
+    s = load("trace_spatial") if "trace_spatial" in exps else None
+    if s:
+        fig_spatial_improve(plt, s, os.path.join(out, "fig_trace_spatial.png"),
+                            f"Moving real jobs (HPC2N log) in {MOVECOST_SET}, "
+                            "realistic transfer costs")
+
+    s = load("spatial_history") if "spatial_history" in exps else None
+    if s:
+        fig_spatial_history(plt, s, os.path.join(out, "fig_spatial_history.png"))
+
     if "summary" in exps:
         summary_figures(plt, out, base)
 
     if "timeline" in exps:
         fig_timeline(plt, base, os.path.join(out, "fig_timeline.png"))
+
+    path = os.path.join(out, "history_accuracy.csv")
+    if "history" in exps and os.path.exists(path):
+        fig_history(plt, read_csv(path), load("history"),
+                    os.path.join(out, "fig_history.png"), base)
 
     path = os.path.join(out, "forecast_accuracy.csv")
     if "accuracy" in exps and os.path.exists(path):
@@ -781,7 +1135,8 @@ def make_figures(out, base, exps):
             r["hours_ahead"], r["mae_pct"] = int(r["hours_ahead"]), float(r["mae_pct"])
         zones = [z for z in ZONE_STYLE if pick(rows, zone=z)]
         styles = {"persistence": ("#257de0", "-", "yesterday (persistence)"),
-                  "profile": ("#f47230", "-", "profile")}
+                  "profile": ("#f47230", "-", "profile"),
+                  "learned": ("#00b894", "-", "learned")}
         fig, axes = plt.subplots(1, len(zones), figsize=(2.6 * len(zones), 2.9),
                                  squeeze=False)
         for ax, zone in zip(axes[0], zones):
@@ -807,11 +1162,15 @@ def make_figures(out, base, exps):
 # ------------------------------------------------------------------------ CLI
 
 def main():
-    all_exps = list(experiments(BASE)) + ["accuracy", "timeline", "summary"]
+    all_exps = list(experiments(BASE)) + ["accuracy", "timeline", "summary", "stats"]
+    # history runs simulations (in experiments) and an accuracy table.
     p = argparse.ArgumentParser(description="Run the evaluation and draw figures")
     p.add_argument("--only", nargs="+", choices=all_exps, default=all_exps,
                    help="experiments to run (default: all)")
-    p.add_argument("--zones", nargs="+", choices=list(ZONES), default=list(ZONES))
+    p.add_argument("--zones", nargs="+", choices=list(ZONES), default=list(DEFAULT_ZONES),
+                   help="zones of the one-region experiments (default: "
+                        + " ".join(DEFAULT_ZONES) + "); Norway and Poland are "
+                        "used in the spatial experiments")
     p.add_argument("--seeds", type=int, default=SEEDS,
                    help=f"seeds per setting (default {SEEDS})")
     p.add_argument("--year", type=int, default=BASE.day.year,
@@ -839,10 +1198,14 @@ def main():
     base = replace(BASE, day=first, days=args.days)
 
     if not args.plot_only:
-        for zone in args.zones:
+        for zone in set(args.zones) | set(z for e in args.only if e in SPATIAL_EXPS
+                                          for z in ZONES if z not in DEFAULT_ZONES):
             if not os.path.exists(zone_file(zone, args.year)):
                 sys.exit(f"error: missing {zone_file(zone, args.year)}; see "
                          f"README for how to download it")
+        if set(args.only) & set(TRACE_EXPS) and not os.path.exists(TRACE_FILE):
+            sys.exit(f"error: missing {TRACE_FILE}; see README, \"Real job "
+                     f"traces\", for how to download it")
         exps = experiments(base)
         print(f"Base: {base.num_jobs} jobs/day, {base.cores} cores "
               f"({utilisation(base.num_jobs, base.cores):.0f}% busy), "
@@ -852,16 +1215,20 @@ def main():
             rows = forecast_accuracy(args.zones, args.year)
             write_csv(os.path.join(args.out, "forecast_accuracy.csv"), rows)
             print_accuracy(rows)
+        if "history" in args.only:
+            rows = history_accuracy(args.zones, args.year)
+            write_csv(os.path.join(args.out, "history_accuracy.csv"), rows)
+            print_history(rows)
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             for exp in args.only:
-                if exp in ("accuracy", "timeline", "summary"):
+                if exp in ("accuracy", "timeline", "summary", "stats"):
                     continue
                 tasks = make_tasks(exp, exps[exp], base, args.zones, args.seeds)
                 if not tasks:
                     continue
                 t = time.time()
                 print(f"\nRunning {exp}: {len(tasks)} simulations ...", flush=True)
-                if exp == "bound":
+                if exp in BOUND_EXPS:
                     with ProcessPoolExecutor(max_workers=min(
                             args.workers, BOUND_WORKERS)) as small:
                         rows = [r for rs in small.map(run_one, tasks) for r in rs]
@@ -872,6 +1239,13 @@ def main():
                 write_csv(os.path.join(args.out, f"{exp}_summary.csv"), summary)
                 print(f"done in {time.time() - t:.0f} s")
                 print_table(exp, summary)
+
+    if "stats" in args.only:
+        from significance import print_tests, run_tests, write_tests
+        rows = run_tests(args.out)
+        if rows:
+            print_tests(rows)
+            write_tests(args.out, rows)
 
     try:
         make_figures(args.out, base, args.only)

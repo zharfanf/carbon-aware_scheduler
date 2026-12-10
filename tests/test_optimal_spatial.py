@@ -9,7 +9,7 @@ pytest.importorskip("scipy")
 
 from optimal import bound_summary, optimal_bound
 from simulator import Config, simulate, summarize
-from spatial import MODES, run_spatial
+from spatial import MODES, MOVE_COSTS, MoveCost, run_spatial
 
 
 def job(arrival=0, runtime=1, slack=0, id=0):
@@ -50,6 +50,19 @@ def test_bound_beats_every_policy():
     for policy in ("Threshold", "Carbon-Min", "Hourly"):
         assert best["saving_pct"] >= s[policy]["saving_pct"] - 1e-6
     assert best["miss_pct"] <= min(p["miss_pct"] for p in s.values()) + 1e-6
+    pausing = bound_summary(Config(**SMALL), pausable=True)
+    assert pausing["saving_pct"] >= best["saving_pct"] - 1e-6
+    assert pausing["saving_pct"] >= s["Pausable"]["saving_pct"] - 1e-6
+
+
+def test_pausing_bound_splits_a_flexible_job_around_a_dirty_hour():
+    j = job(runtime=2, slack=3)
+    plan = optimal_bound([j], [1, 9, 1, 9, 9], cores=1, hours=5, pausable=True)
+    assert sorted(h for h, share in plan[0] if share > 0.5) == [0, 2]
+    # Urgent jobs (slack <= 1) still run unbroken.
+    plan = optimal_bound([job(runtime=2, slack=1)], [1, 9, 1, 9], cores=1, hours=4,
+                         pausable=True)
+    assert len(plan[0]) == 1
 
 
 # ------------------------------------------------------------------- spatial
@@ -96,3 +109,60 @@ def test_moving_jobs_to_a_cleaner_region_saves_more():
 def test_space_mode_does_not_wait_for_clean_hours():
     out = run_spatial(regions(), modes=("space",))
     assert out["space"]["avg_delay"] < 1
+
+
+@needs_data
+def test_moving_costs_reduce_the_saving_and_are_reported():
+    free = run_spatial(regions(), modes=("both",), cost=MOVE_COSTS["free"])
+    heavy = run_spatial(regions(), modes=("both",), cost=MOVE_COSTS["heavy"])
+    assert free["both"]["transfer_pct"] == 0
+    assert heavy["both"]["transfer_pct"] > 0
+    assert heavy["both"]["saving_pct"] < free["both"]["saving_pct"]
+
+
+@needs_data
+def test_a_moved_job_waits_for_its_data():
+    out = run_spatial(regions(), modes=("space",), cost=MoveCost(delay=5, data_scale=0))
+    near = run_spatial(regions(), modes=("space",), cost=MoveCost(delay=0, data_scale=0))
+    assert out["space"]["moved_pct"] > 0
+    assert out["space"]["avg_delay"] > near["space"]["avg_delay"]
+
+
+@needs_data
+def test_prohibitive_moving_costs_keep_jobs_at_home():
+    out = run_spatial(regions(), modes=("both",), cost=MoveCost(delay=0, data_scale=1e6))
+    assert out["both"]["moved_pct"] == 0
+
+
+@needs_data
+def test_home_mode_with_pausing_matches_the_pausable_policy_per_region():
+    out = run_spatial(regions(), modes=("home",), pausable=True)
+    total = 0
+    for cfg in regions():
+        s = summarize(simulate(Config(**{**cfg.__dict__, "policies": ("Pausable",)}))[0])
+        total += s["Pausable"]["emissions"]
+    assert out["home"]["emissions"] == pytest.approx(total)
+    assert out["home"]["paused_pct"] > 0
+
+
+@needs_data
+def test_moved_pausable_jobs_stay_in_the_region_they_moved_to():
+    from spatial import hourly_multi, multi_setup
+    setups = multi_setup(regions())
+    for r, s in enumerate(setups):
+        for j in s.jobs:
+            j["region"] = r
+            j["id"] = r * 10_000_000 + j["id"]
+    cost = MOVE_COSTS["realistic"]
+    ran = hourly_multi(setups, 8, "both", cost=cost, pausable=True)
+    jobs = {j["id"]: j for s in setups for j in s.jobs}
+    used = [[0] * setups[0].hours for _ in setups]
+    for jid, (r, hours, moved_at) in ran.items():
+        j = jobs[jid]
+        assert len(hours) == len(set(hours)) == j["runtime"]
+        assert min(hours) >= j["arrival"]
+        if moved_at is not None:
+            assert r != j["region"] and min(hours) >= moved_at + cost.delay
+        for h in hours:
+            used[r][h] += 1
+    assert max(max(u) for u in used) <= 8

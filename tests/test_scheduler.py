@@ -8,7 +8,9 @@ from scheduler import (
     carbon_min_schedule,
     fifo_schedule,
     hourly_carbon_min,
+    hourly_pausable,
     late_schedule,
+    pausable_emissions,
     make_timeline,
     threshold_schedule,
     _mark_busy,
@@ -252,3 +254,64 @@ def test_hourly_never_overbooks_and_meets_feasible_deadlines(seed):
         for h in range(starts[j["id"]], starts[j["id"]] + j["runtime"]):
             used[h] += 1
     assert max(used) <= cores
+
+
+# ----------------------------------------------------------- pause and resume
+
+def test_pausable_job_runs_in_its_cleanest_hours():
+    # Hours 1 and 4 are clean; a 2-hour flexible job pauses between them.
+    carbon = [500, 50, 500, 500, 50, 500, 500]
+    ran = hourly_pausable([job(arrival=0, runtime=2, slack=4)], view_of(carbon), 1, 7)
+    assert ran == {0: [1, 4]}
+    # Without pausing it would take a window with a dirty hour in it.
+    assert hourly_carbon_min([job(arrival=0, runtime=2, slack=4)],
+                             view_of(carbon), 1, 7) in ({0: 0}, {0: 3})
+
+
+def test_pausable_does_not_pause_when_the_overhead_outweighs_the_saving():
+    carbon = [100, 100, 500, 95, 500, 500]
+    ran = hourly_pausable([job(arrival=0, runtime=2, slack=3)], view_of(carbon), 1, 6,
+                          overhead=0.5)
+    assert ran == {0: [0, 1]}
+
+
+def test_urgent_jobs_never_pause():
+    carbon = [500, 50, 500, 50, 500, 500]
+    ran = hourly_pausable([job(arrival=0, runtime=2, slack=1)], view_of(carbon), 1, 6)
+    assert ran[0] in ([0, 1], [1, 2])
+
+
+def test_pausable_emissions_charge_each_resume():
+    j = job(runtime=2, power=2.0)
+    carbon = [10, 20, 30, 40]
+    assert pausable_emissions(j, [0, 1], carbon, overhead=0.5) == 2.0 * 30
+    assert pausable_emissions(j, [0, 3], carbon, overhead=0.5) == 2.0 * (50 + 0.5 * 40)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_pausable_never_overbooks_and_runs_every_hour_of_every_job(seed):
+    rng = random.Random(seed)
+    cores = rng.randint(1, 4)
+    jobs = [job(arrival=rng.randint(0, 30), runtime=rng.randint(1, 3),
+                slack=rng.randint(0, 8), id=i) for i in range(40)]
+    hours = max(j["deadline"] for j in jobs) + sum(j["runtime"] for j in jobs)
+    carbon = [rng.randint(0, 500) for _ in range(hours)]
+    ran = hourly_pausable(jobs, view_of(carbon), cores, hours)
+    used = [0] * hours
+    for j in jobs:
+        hs = ran[j["id"]]
+        assert len(hs) == len(set(hs)) == j["runtime"]
+        assert min(hs) >= j["arrival"]
+        if j["slack"] <= 1:                       # urgent: one unbroken run
+            assert hs == list(range(hs[0], hs[0] + j["runtime"]))
+        for h in hs:
+            used[h] += 1
+    assert max(used) <= cores
+    # With every hour free (one job per core), nothing is late.
+    if cores >= len(jobs):
+        assert all(max(ran[j["id"]]) < j["deadline"] for j in jobs)
+
+
+def test_pausable_drops_late_jobs_that_have_not_started():
+    jobs = [job(arrival=0, runtime=2, slack=0, id=0), job(arrival=0, runtime=2, slack=0, id=1)]
+    assert hourly_pausable(jobs, view_of([1] * 8), 1, 8, drop_late=True) == {0: [0, 1], 1: None}
