@@ -1,0 +1,25 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+history,DE,1 days,1,Hourly,Hourly,5,3.426,0.124,2.698,0.081,8.241,0.064,0.0,0.0,0.0,0.0,0.0,0.0
+history,DE,2 days,2,Hourly,Hourly,5,4.054,0.07,3.072,0.096,8.674,0.052,0.0,0.0,0.0,0.0,0.0,0.0
+history,DE,3 days,3,Hourly,Hourly,5,4.32,0.08,3.184,0.064,8.809,0.046,0.0,0.0,0.0,0.0,0.0,0.0
+history,DE,5 days,5,Hourly,Hourly,5,4.333,0.092,3.261,0.122,8.849,0.036,0.0,0.0,0.0,0.0,0.0,0.0
+history,DE,7 days,7,Hourly,Hourly,5,4.698,0.132,3.231,0.123,8.758,0.047,0.0,0.0,0.0,0.0,0.0,0.0
+history,DE,14 days,14,Hourly,Hourly,5,4.999,0.111,3.154,0.078,8.716,0.048,0.0,0.0,0.0,0.0,0.0,0.0
+history,FR,1 days,1,Hourly,Hourly,5,3.599,0.164,0.928,0.045,6.818,0.047,0.0,0.0,0.0,0.0,0.0,0.0
+history,FR,2 days,2,Hourly,Hourly,5,4.1,0.135,1.008,0.091,7.844,0.041,0.0,0.0,0.0,0.0,0.0,0.0
+history,FR,3 days,3,Hourly,Hourly,5,4.201,0.134,0.997,0.076,7.844,0.052,0.0,0.0,0.0,0.0,0.0,0.0
+history,FR,5 days,5,Hourly,Hourly,5,4.558,0.164,0.949,0.044,7.776,0.041,0.0,0.0,0.0,0.0,0.0,0.0
+history,FR,7 days,7,Hourly,Hourly,5,4.92,0.108,0.89,0.091,7.742,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+history,FR,14 days,14,Hourly,Hourly,5,5.244,0.139,0.783,0.046,7.485,0.052,0.0,0.0,0.0,0.0,0.0,0.0
+history,GB,1 days,1,Hourly,Hourly,5,5.68,0.227,1.72,0.099,7.832,0.039,0.0,0.0,0.0,0.0,0.0,0.0
+history,GB,2 days,2,Hourly,Hourly,5,6.639,0.16,1.804,0.079,8.058,0.058,0.0,0.0,0.0,0.0,0.0,0.0
+history,GB,3 days,3,Hourly,Hourly,5,7.566,0.105,1.822,0.045,8.093,0.061,0.0,0.0,0.0,0.0,0.0,0.0
+history,GB,5 days,5,Hourly,Hourly,5,8.462,0.097,1.801,0.06,8.029,0.048,0.0,0.0,0.0,0.0,0.0,0.0
+history,GB,7 days,7,Hourly,Hourly,5,8.902,0.155,1.797,0.129,8.013,0.046,0.0,0.0,0.0,0.0,0.0,0.0
+history,GB,14 days,14,Hourly,Hourly,5,9.254,0.163,1.851,0.137,7.91,0.082,0.0,0.0,0.0,0.0,0.0,0.0
+history,CA,1 days,1,Hourly,Hourly,5,11.607,0.093,3.298,0.102,8.95,0.052,0.0,0.0,0.0,0.0,0.0,0.0
+history,CA,2 days,2,Hourly,Hourly,5,11.68,0.082,3.428,0.157,8.976,0.044,0.0,0.0,0.0,0.0,0.0,0.0
+history,CA,3 days,3,Hourly,Hourly,5,11.694,0.115,3.528,0.158,8.962,0.056,0.0,0.0,0.0,0.0,0.0,0.0
+history,CA,5 days,5,Hourly,Hourly,5,11.771,0.096,3.514,0.102,8.951,0.047,0.0,0.0,0.0,0.0,0.0,0.0
+history,CA,7 days,7,Hourly,Hourly,5,11.771,0.117,3.522,0.094,8.946,0.053,0.0,0.0,0.0,0.0,0.0,0.0
+history,CA,14 days,14,Hourly,Hourly,5,11.805,0.122,3.541,0.131,8.927,0.045,0.0,0.0,0.0,0.0,0.0,0.0

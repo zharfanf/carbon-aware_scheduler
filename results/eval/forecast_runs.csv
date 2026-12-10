@@ -1,241 +1,281 @@
-experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs
-forecast,DE,Perfect,0,,0,Threshold,6.68,5.157,5.0962,4532858.8,36300
-forecast,DE,Perfect,0,,0,Carbon-Min,7.5386,5.9036,7.0819,4491157.2,36300
-forecast,DE,Perfect,0,,1,Threshold,6.6851,5.0909,5.1981,4533264.4,36300
-forecast,DE,Perfect,0,,1,Carbon-Min,7.6631,5.9311,7.2186,4485753.0,36300
-forecast,DE,Perfect,0,,2,Threshold,6.6888,5.1157,5.0578,4527556.2,36300
-forecast,DE,Perfect,0,,2,Carbon-Min,7.6147,6.0551,7.1637,4482634.8,36300
-forecast,DE,Perfect,0,,3,Threshold,6.6788,5.1736,5.1742,4536122.2,36300
-forecast,DE,Perfect,0,,3,Carbon-Min,7.6815,5.9532,7.1993,4487381.2,36300
-forecast,DE,Perfect,0,,4,Threshold,6.6109,5.0055,5.1245,4541841.0,36300
-forecast,DE,Perfect,0,,4,Carbon-Min,7.5449,5.7769,7.1221,4496416.0,36300
-forecast,DE,Noisy 10%,1,,0,Threshold,6.0849,5.0138,5.0464,4561764.8,36300
-forecast,DE,Noisy 10%,1,,0,Carbon-Min,6.5805,5.8595,7.152,4537695.8,36300
-forecast,DE,Noisy 10%,1,,1,Threshold,6.1322,5.0165,5.2034,4560123.6,36300
-forecast,DE,Noisy 10%,1,,1,Carbon-Min,6.7254,5.708,7.2775,4531308.6,36300
-forecast,DE,Noisy 10%,1,,2,Threshold,6.0577,4.9945,5.1005,4558178.0,36300
-forecast,DE,Noisy 10%,1,,2,Carbon-Min,6.6576,5.6446,7.2415,4529072.0,36300
-forecast,DE,Noisy 10%,1,,3,Threshold,6.0435,5.0744,5.1537,4567002.0,36300
-forecast,DE,Noisy 10%,1,,3,Carbon-Min,6.751,5.8044,7.3186,4532614.2,36300
-forecast,DE,Noisy 10%,1,,4,Threshold,6.0384,4.8044,5.0625,4569680.4,36300
-forecast,DE,Noisy 10%,1,,4,Carbon-Min,6.615,5.5317,7.1793,4541639.2,36300
-forecast,DE,Noisy 20%,2,,0,Threshold,5.0386,4.7769,5.1521,4612590.4,36300
-forecast,DE,Noisy 20%,2,,0,Carbon-Min,5.4127,5.3581,7.2236,4594418.8,36300
-forecast,DE,Noisy 20%,2,,1,Threshold,5.1104,4.7328,5.2406,4609764.2,36300
-forecast,DE,Noisy 20%,2,,1,Carbon-Min,5.4786,5.4242,7.3266,4591873.8,36300
-forecast,DE,Noisy 20%,2,,2,Threshold,4.9166,4.7107,5.1572,4613548.8,36300
-forecast,DE,Noisy 20%,2,,2,Carbon-Min,5.4553,5.2837,7.2982,4587407.6,36300
-forecast,DE,Noisy 20%,2,,3,Threshold,5.1394,4.9118,5.1812,4610950.2,36300
-forecast,DE,Noisy 20%,2,,3,Carbon-Min,5.5106,5.4435,7.3806,4592906.2,36300
-forecast,DE,Noisy 20%,2,,4,Threshold,5.0247,4.5262,5.0877,4618981.2,36300
-forecast,DE,Noisy 20%,2,,4,Carbon-Min,5.2844,4.9752,7.2324,4606352.6,36300
-forecast,DE,Noisy 30%,3,,0,Threshold,3.9335,4.6171,5.3192,4666269.6,36300
-forecast,DE,Noisy 30%,3,,0,Carbon-Min,4.2225,5.1157,7.3044,4652230.6,36300
-forecast,DE,Noisy 30%,3,,1,Threshold,4.1835,4.5179,5.2737,4654791.6,36300
-forecast,DE,Noisy 30%,3,,1,Carbon-Min,4.4448,4.9477,7.3616,4642097.0,36300
-forecast,DE,Noisy 30%,3,,2,Threshold,3.9043,4.5399,5.3191,4662667.4,36300
-forecast,DE,Noisy 30%,3,,2,Carbon-Min,4.4955,4.8733,7.3284,4633978.0,36300
-forecast,DE,Noisy 30%,3,,3,Threshold,4.1878,4.6088,5.2612,4657204.0,36300
-forecast,DE,Noisy 30%,3,,3,Carbon-Min,4.3903,5.1157,7.4361,4647359.4,36300
-forecast,DE,Noisy 30%,3,,4,Threshold,4.1056,4.4298,5.1277,4663682.6,36300
-forecast,DE,Noisy 30%,3,,4,Carbon-Min,4.1814,4.6309,7.248,4659994.2,36300
-forecast,DE,Profile,4,,0,Threshold,4.4123,5.8871,6.0177,4643012.0,36300
-forecast,DE,Profile,4,,0,Carbon-Min,4.7801,6.2479,7.5055,4625144.6,36300
-forecast,DE,Profile,4,,1,Threshold,4.5359,5.7686,6.1602,4637674.8,36300
-forecast,DE,Profile,4,,1,Carbon-Min,4.8091,6.1488,7.6324,4624399.6,36300
-forecast,DE,Profile,4,,2,Threshold,4.5183,5.7025,6.0365,4632873.0,36300
-forecast,DE,Profile,4,,2,Carbon-Min,4.7951,6.2424,7.539,4619442.4,36300
-forecast,DE,Profile,4,,3,Threshold,4.4923,5.8595,6.1398,4642404.2,36300
-forecast,DE,Profile,4,,3,Carbon-Min,4.8399,6.2369,7.6114,4625505.4,36300
-forecast,DE,Profile,4,,4,Threshold,4.4023,5.686,6.0356,4649252.0,36300
-forecast,DE,Profile,4,,4,Carbon-Min,4.692,6.1653,7.5781,4635163.8,36300
-forecast,DE,Persistence,5,,0,Threshold,3.5904,5.0937,5.0899,4682930.4,36300
-forecast,DE,Persistence,5,,0,Carbon-Min,4.0709,5.9862,6.974,4659594.0,36300
-forecast,DE,Persistence,5,,1,Threshold,3.587,5.0386,5.1414,4683771.4,36300
-forecast,DE,Persistence,5,,1,Carbon-Min,4.1709,5.9008,7.0602,4655405.8,36300
-forecast,DE,Persistence,5,,2,Threshold,3.6291,5.281,5.1049,4676017.6,36300
-forecast,DE,Persistence,5,,2,Carbon-Min,4.1224,6.0303,7.0429,4652085.2,36300
-forecast,DE,Persistence,5,,3,Threshold,3.697,5.3802,5.1598,4681059.0,36300
-forecast,DE,Persistence,5,,3,Carbon-Min,4.1185,6.1846,7.0594,4660572.0,36300
-forecast,DE,Persistence,5,,4,Threshold,3.5532,4.9587,5.109,4690545.8,36300
-forecast,DE,Persistence,5,,4,Carbon-Min,4.1116,6.0193,7.0376,4663387.0,36300
-forecast,FR,Perfect,0,,0,Threshold,6.8118,1.6006,3.9393,454466.0,36300
-forecast,FR,Perfect,0,,0,Carbon-Min,7.4712,1.865,6.2598,451250.2,36300
-forecast,FR,Perfect,0,,1,Threshold,7.0337,1.4601,4.0534,453383.0,36300
-forecast,FR,Perfect,0,,1,Carbon-Min,7.6924,1.8375,6.35,450170.8,36300
-forecast,FR,Perfect,0,,2,Threshold,6.8921,1.3691,4.015,453979.4,36300
-forecast,FR,Perfect,0,,2,Carbon-Min,7.6079,1.6529,6.238,450489.4,36300
-forecast,FR,Perfect,0,,3,Threshold,6.9114,1.5675,4.0603,454677.6,36300
-forecast,FR,Perfect,0,,3,Carbon-Min,7.5492,1.8871,6.2973,451562.2,36300
-forecast,FR,Perfect,0,,4,Threshold,6.8933,1.3306,3.9738,454442.2,36300
-forecast,FR,Perfect,0,,4,Carbon-Min,7.5756,1.7576,6.2075,451111.8,36300
-forecast,FR,Noisy 10%,1,,0,Threshold,5.9779,2.0496,4.629,458533.0,36300
-forecast,FR,Noisy 10%,1,,0,Carbon-Min,6.3989,2.427,7.0103,456480.0,36300
-forecast,FR,Noisy 10%,1,,1,Threshold,6.3009,1.9835,4.7211,456956.6,36300
-forecast,FR,Noisy 10%,1,,1,Carbon-Min,6.7282,2.3994,7.133,454872.8,36300
-forecast,FR,Noisy 10%,1,,2,Threshold,6.1152,1.7879,4.6713,457767.8,36300
-forecast,FR,Noisy 10%,1,,2,Carbon-Min,6.579,2.2948,7.0845,455506.0,36300
-forecast,FR,Noisy 10%,1,,3,Threshold,6.1186,1.854,4.6954,458550.2,36300
-forecast,FR,Noisy 10%,1,,3,Carbon-Min,6.4827,2.5014,7.1627,456771.8,36300
-forecast,FR,Noisy 10%,1,,4,Threshold,6.1423,1.7218,4.5893,458107.8,36300
-forecast,FR,Noisy 10%,1,,4,Carbon-Min,6.4613,2.1736,7.0377,456550.4,36300
-forecast,FR,Noisy 20%,2,,0,Threshold,5.0266,2.4738,4.855,463172.2,36300
-forecast,FR,Noisy 20%,2,,0,Carbon-Min,5.3167,2.7741,7.1234,461757.8,36300
-forecast,FR,Noisy 20%,2,,1,Threshold,5.3806,2.3003,4.9934,461444.8,36300
-forecast,FR,Noisy 20%,2,,1,Carbon-Min,5.6265,2.7245,7.2494,460245.6,36300
-forecast,FR,Noisy 20%,2,,2,Threshold,5.1644,2.0799,4.8607,462403.8,36300
-forecast,FR,Noisy 20%,2,,2,Carbon-Min,5.5095,2.5702,7.2331,460721.0,36300
-forecast,FR,Noisy 20%,2,,3,Threshold,5.1182,2.3719,4.917,463436.4,36300
-forecast,FR,Noisy 20%,2,,3,Carbon-Min,5.3479,2.8788,7.3021,462314.6,36300
-forecast,FR,Noisy 20%,2,,4,Threshold,5.184,2.1322,4.9511,462785.0,36300
-forecast,FR,Noisy 20%,2,,4,Carbon-Min,5.4036,2.4022,7.2522,461713.2,36300
-forecast,FR,Noisy 30%,3,,0,Threshold,4.2923,2.6198,4.969,466753.4,36300
-forecast,FR,Noisy 30%,3,,0,Carbon-Min,4.5462,2.9477,7.216,465515.0,36300
-forecast,FR,Noisy 30%,3,,1,Threshold,4.5128,2.5041,5.1691,465677.2,36300
-forecast,FR,Noisy 30%,3,,1,Carbon-Min,4.6802,2.8292,7.3348,464860.6,36300
-forecast,FR,Noisy 30%,3,,2,Threshold,4.3203,2.303,4.9615,466519.2,36300
-forecast,FR,Noisy 30%,3,,2,Carbon-Min,4.5907,2.6116,7.2897,465200.8,36300
-forecast,FR,Noisy 30%,3,,3,Threshold,4.3758,2.4738,5.0419,467062.4,36300
-forecast,FR,Noisy 30%,3,,3,Carbon-Min,4.524,3.0551,7.3737,466338.4,36300
-forecast,FR,Noisy 30%,3,,4,Threshold,4.1507,2.3774,5.143,467828.2,36300
-forecast,FR,Noisy 30%,3,,4,Carbon-Min,4.4251,2.6942,7.3314,466489.2,36300
-forecast,FR,Profile,4,,0,Threshold,3.5776,1.4022,4.9337,470239.0,36300
-forecast,FR,Profile,4,,0,Carbon-Min,3.7355,1.4931,6.8589,469469.0,36300
-forecast,FR,Profile,4,,1,Threshold,3.7993,1.5124,5.0394,469156.6,36300
-forecast,FR,Profile,4,,1,Carbon-Min,3.9963,1.595,7.0274,468196.0,36300
-forecast,FR,Profile,4,,2,Threshold,3.7102,1.4242,5.0006,469493.8,36300
-forecast,FR,Profile,4,,2,Carbon-Min,3.8924,1.6033,6.9394,468605.6,36300
-forecast,FR,Profile,4,,3,Threshold,3.5508,1.4628,5.0276,471092.0,36300
-forecast,FR,Profile,4,,3,Carbon-Min,3.7361,1.5592,6.9929,470186.8,36300
-forecast,FR,Profile,4,,4,Threshold,3.6682,1.3196,4.9592,470183.6,36300
-forecast,FR,Profile,4,,4,Carbon-Min,3.8158,1.4683,6.9338,469463.2,36300
-forecast,FR,Persistence,5,,0,Threshold,2.8492,1.4931,3.9727,473791.4,36300
-forecast,FR,Persistence,5,,0,Carbon-Min,2.963,1.7245,5.9183,473236.2,36300
-forecast,FR,Persistence,5,,1,Threshold,3.0981,1.4435,4.0269,472576.4,36300
-forecast,FR,Persistence,5,,1,Carbon-Min,3.161,1.7631,6.0328,472269.8,36300
-forecast,FR,Persistence,5,,2,Threshold,2.9565,1.4325,4.0391,473168.8,36300
-forecast,FR,Persistence,5,,2,Carbon-Min,2.9084,1.6804,5.9767,473403.4,36300
-forecast,FR,Persistence,5,,3,Threshold,2.9486,1.3884,4.0558,474033.2,36300
-forecast,FR,Persistence,5,,3,Carbon-Min,3.0794,1.5482,5.9815,473394.4,36300
-forecast,FR,Persistence,5,,4,Threshold,2.9307,1.4545,4.0222,473783.2,36300
-forecast,FR,Persistence,5,,4,Carbon-Min,2.9983,1.6446,5.9828,473453.0,36300
-forecast,GB,Perfect,0,,0,Threshold,10.4959,2.8678,4.5682,1651923.1,36300
-forecast,GB,Perfect,0,,0,Carbon-Min,11.711,3.5592,6.8692,1629496.8,36300
-forecast,GB,Perfect,0,,1,Threshold,10.7053,2.9036,4.7468,1646518.5,36300
-forecast,GB,Perfect,0,,1,Carbon-Min,12.0043,3.5702,6.9908,1622565.4,36300
-forecast,GB,Perfect,0,,2,Threshold,10.6382,3.0661,4.6212,1648376.1,36300
-forecast,GB,Perfect,0,,2,Carbon-Min,11.9331,3.7686,6.8875,1624490.3,36300
-forecast,GB,Perfect,0,,3,Threshold,10.5688,2.8567,4.7127,1651921.4,36300
-forecast,GB,Perfect,0,,3,Carbon-Min,11.8817,3.3664,6.8604,1627671.0,36300
-forecast,GB,Perfect,0,,4,Threshold,10.8746,2.9063,4.5887,1650857.3,36300
-forecast,GB,Perfect,0,,4,Carbon-Min,12.0413,3.4601,6.9155,1629245.9,36300
-forecast,GB,Noisy 10%,1,,0,Threshold,9.8898,2.8981,4.6743,1663108.6,36300
-forecast,GB,Noisy 10%,1,,0,Carbon-Min,10.9562,3.7273,6.9806,1643427.3,36300
-forecast,GB,Noisy 10%,1,,1,Threshold,10.1881,2.9532,4.7004,1656053.7,36300
-forecast,GB,Noisy 10%,1,,1,Carbon-Min,11.3211,3.5041,7.0408,1635162.7,36300
-forecast,GB,Noisy 10%,1,,2,Threshold,10.1039,3.0248,4.579,1658233.0,36300
-forecast,GB,Noisy 10%,1,,2,Carbon-Min,11.1351,3.7796,6.964,1639212.0,36300
-forecast,GB,Noisy 10%,1,,3,Threshold,10.0984,2.9945,4.695,1660610.9,36300
-forecast,GB,Noisy 10%,1,,3,Carbon-Min,11.111,3.7658,7.0515,1641907.0,36300
-forecast,GB,Noisy 10%,1,,4,Threshold,10.26,3.0606,4.6421,1662240.4,36300
-forecast,GB,Noisy 10%,1,,4,Carbon-Min,11.3054,3.5675,6.9997,1642876.3,36300
-forecast,GB,Noisy 20%,2,,0,Threshold,8.967,3.0882,4.7002,1680141.0,36300
-forecast,GB,Noisy 20%,2,,0,Carbon-Min,9.8378,3.697,7.0745,1664068.0,36300
-forecast,GB,Noisy 20%,2,,1,Threshold,9.2516,3.0826,4.8337,1673322.1,36300
-forecast,GB,Noisy 20%,2,,1,Carbon-Min,10.0551,3.5702,7.1102,1658506.1,36300
-forecast,GB,Noisy 20%,2,,2,Threshold,9.2119,3.0716,4.7113,1674687.0,36300
-forecast,GB,Noisy 20%,2,,2,Carbon-Min,9.9415,3.5813,7.0471,1661229.1,36300
-forecast,GB,Noisy 20%,2,,3,Threshold,9.0644,3.0028,4.7861,1679710.8,36300
-forecast,GB,Noisy 20%,2,,3,Carbon-Min,9.8373,3.7383,7.1454,1665433.0,36300
-forecast,GB,Noisy 20%,2,,4,Threshold,9.3331,2.9284,4.7075,1679409.4,36300
-forecast,GB,Noisy 20%,2,,4,Carbon-Min,10.1523,3.5702,7.1098,1664236.2,36300
-forecast,GB,Noisy 30%,3,,0,Threshold,7.9323,3.2755,4.8316,1699236.6,36300
-forecast,GB,Noisy 30%,3,,0,Carbon-Min,8.6081,3.7163,7.1665,1686764.4,36300
-forecast,GB,Noisy 30%,3,,1,Threshold,8.0678,3.1157,4.9167,1695151.5,36300
-forecast,GB,Noisy 30%,3,,1,Carbon-Min,8.6229,3.6474,7.2369,1684915.0,36300
-forecast,GB,Noisy 30%,3,,2,Threshold,8.1048,3.1708,4.8848,1695108.1,36300
-forecast,GB,Noisy 30%,3,,2,Carbon-Min,8.7513,3.6033,7.0981,1683182.8,36300
-forecast,GB,Noisy 30%,3,,3,Threshold,7.987,3.1625,4.9846,1699611.1,36300
-forecast,GB,Noisy 30%,3,,3,Carbon-Min,8.6828,3.7466,7.2088,1686758.5,36300
-forecast,GB,Noisy 30%,3,,4,Threshold,8.226,2.8871,4.8825,1699915.6,36300
-forecast,GB,Noisy 30%,3,,4,Carbon-Min,8.8521,3.5813,7.2113,1688318.2,36300
-forecast,GB,Profile,4,,0,Threshold,7.2167,2.9972,5.3345,1712444.2,36300
-forecast,GB,Profile,4,,0,Carbon-Min,7.5513,3.2094,7.0916,1706269.0,36300
-forecast,GB,Profile,4,,1,Threshold,7.4485,3.0716,5.4682,1706571.1,36300
-forecast,GB,Profile,4,,1,Carbon-Min,7.7364,3.3802,7.219,1701261.7,36300
-forecast,GB,Profile,4,,2,Threshold,7.2783,2.9697,5.3756,1710354.7,36300
-forecast,GB,Profile,4,,2,Carbon-Min,7.5088,3.3251,7.2269,1706102.0,36300
-forecast,GB,Profile,4,,3,Threshold,7.3236,2.9807,5.4684,1711865.1,36300
-forecast,GB,Profile,4,,3,Carbon-Min,7.6233,3.2039,7.2243,1706330.0,36300
-forecast,GB,Profile,4,,4,Threshold,7.6459,2.7658,5.4232,1710660.9,36300
-forecast,GB,Profile,4,,4,Carbon-Min,7.752,3.0441,7.1993,1708696.0,36300
-forecast,GB,Persistence,5,,0,Threshold,5.119,2.8788,4.6921,1751161.3,36300
-forecast,GB,Persistence,5,,0,Carbon-Min,5.6351,3.6722,6.6652,1741634.9,36300
-forecast,GB,Persistence,5,,1,Threshold,5.4631,2.843,4.6656,1743178.7,36300
-forecast,GB,Persistence,5,,1,Carbon-Min,5.8373,3.5868,6.7331,1736278.8,36300
-forecast,GB,Persistence,5,,2,Threshold,5.2855,2.9669,4.6626,1747113.2,36300
-forecast,GB,Persistence,5,,2,Carbon-Min,5.5697,3.6722,6.705,1741871.9,36300
-forecast,GB,Persistence,5,,3,Threshold,5.1651,2.8733,4.7272,1751735.4,36300
-forecast,GB,Persistence,5,,3,Carbon-Min,5.5399,3.6171,6.7493,1744813.6,36300
-forecast,GB,Persistence,5,,4,Threshold,5.5793,2.8209,4.6488,1748940.5,36300
-forecast,GB,Persistence,5,,4,Carbon-Min,5.8605,3.5152,6.6854,1743732.5,36300
-forecast,CA,Perfect,0,,0,Threshold,10.2239,6.4821,6.2737,2658991.6,36300
-forecast,CA,Perfect,0,,0,Carbon-Min,10.8616,7.314,7.5257,2640103.8,36300
-forecast,CA,Perfect,0,,1,Threshold,10.2382,6.2424,6.3412,2659604.0,36300
-forecast,CA,Perfect,0,,1,Carbon-Min,10.9187,7.2479,7.5956,2639443.4,36300
-forecast,CA,Perfect,0,,2,Threshold,10.1324,6.5069,6.2898,2655839.2,36300
-forecast,CA,Perfect,0,,2,Carbon-Min,10.8183,7.1625,7.5039,2635570.0,36300
-forecast,CA,Perfect,0,,3,Threshold,10.2299,6.4821,6.3688,2664024.8,36300
-forecast,CA,Perfect,0,,3,Carbon-Min,10.9569,7.1074,7.5915,2642451.2,36300
-forecast,CA,Perfect,0,,4,Threshold,10.287,6.3388,6.3261,2660512.4,36300
-forecast,CA,Perfect,0,,4,Carbon-Min,11.01,7.2397,7.5489,2639071.0,36300
-forecast,CA,Noisy 10%,1,,0,Threshold,9.6353,6.2342,6.0415,2676424.4,36300
-forecast,CA,Noisy 10%,1,,0,Carbon-Min,10.1089,7.2645,7.4962,2662397.8,36300
-forecast,CA,Noisy 10%,1,,1,Threshold,9.6564,6.0854,6.0821,2676842.6,36300
-forecast,CA,Noisy 10%,1,,1,Carbon-Min,10.1745,6.9063,7.5538,2661493.6,36300
-forecast,CA,Noisy 10%,1,,2,Threshold,9.5219,6.2094,6.0617,2673881.8,36300
-forecast,CA,Noisy 10%,1,,2,Carbon-Min,9.9738,7.1708,7.4782,2660527.2,36300
-forecast,CA,Noisy 10%,1,,3,Threshold,9.5517,6.2259,6.135,2684152.6,36300
-forecast,CA,Noisy 10%,1,,3,Carbon-Min,10.141,6.8017,7.5469,2666664.2,36300
-forecast,CA,Noisy 10%,1,,4,Threshold,9.6618,6.0496,6.0409,2679052.8,36300
-forecast,CA,Noisy 10%,1,,4,Carbon-Min,10.182,6.8127,7.4776,2663626.6,36300
-forecast,CA,Noisy 20%,2,,0,Threshold,8.9091,5.9614,5.7347,2697932.8,36300
-forecast,CA,Noisy 20%,2,,0,Carbon-Min,8.9913,6.9394,7.4057,2695497.8,36300
-forecast,CA,Noisy 20%,2,,1,Threshold,8.8328,5.7989,5.8482,2701247.2,36300
-forecast,CA,Noisy 20%,2,,1,Carbon-Min,8.9332,6.5868,7.4659,2698272.8,36300
-forecast,CA,Noisy 20%,2,,2,Threshold,8.5199,5.8788,5.7845,2703494.8,36300
-forecast,CA,Noisy 20%,2,,2,Carbon-Min,8.803,6.7769,7.4906,2695128.8,36300
-forecast,CA,Noisy 20%,2,,3,Threshold,8.7525,5.9174,5.858,2707870.4,36300
-forecast,CA,Noisy 20%,2,,3,Carbon-Min,8.8041,6.595,7.4778,2706338.2,36300
-forecast,CA,Noisy 20%,2,,4,Threshold,8.7737,5.7438,5.8006,2705392.4,36300
-forecast,CA,Noisy 20%,2,,4,Carbon-Min,8.8321,6.5207,7.3973,2703660.4,36300
-forecast,CA,Noisy 30%,3,,0,Threshold,7.8831,5.6915,5.7474,2728320.8,36300
-forecast,CA,Noisy 30%,3,,0,Carbon-Min,7.6778,6.4518,7.3663,2734402.4,36300
-forecast,CA,Noisy 30%,3,,1,Threshold,7.8753,5.5813,5.7108,2729617.0,36300
-forecast,CA,Noisy 30%,3,,1,Carbon-Min,7.7593,6.2424,7.4718,2733053.4,36300
-forecast,CA,Noisy 30%,3,,2,Threshold,7.5233,5.6887,5.7148,2732944.8,36300
-forecast,CA,Noisy 30%,3,,2,Carbon-Min,7.4715,6.2534,7.4183,2734475.8,36300
-forecast,CA,Noisy 30%,3,,3,Threshold,7.739,5.7273,5.8187,2737945.4,36300
-forecast,CA,Noisy 30%,3,,3,Carbon-Min,7.5279,6.449,7.545,2744211.6,36300
-forecast,CA,Noisy 30%,3,,4,Threshold,7.879,5.5482,5.6679,2731924.0,36300
-forecast,CA,Noisy 30%,3,,4,Carbon-Min,7.5213,6.2176,7.4125,2742532.4,36300
-forecast,CA,Profile,4,,0,Threshold,10.0961,6.7466,6.5776,2662774.8,36300
-forecast,CA,Profile,4,,0,Carbon-Min,10.6471,7.5152,7.6354,2646457.6,36300
-forecast,CA,Profile,4,,1,Threshold,10.0468,6.405,6.6083,2665277.0,36300
-forecast,CA,Profile,4,,1,Carbon-Min,10.618,7.2039,7.7021,2648352.8,36300
-forecast,CA,Profile,4,,2,Threshold,9.9187,6.7052,6.5823,2662156.6,36300
-forecast,CA,Profile,4,,2,Carbon-Min,10.5698,7.3168,7.6213,2642912.2,36300
-forecast,CA,Profile,4,,3,Threshold,10.0514,6.6667,6.6317,2669321.6,36300
-forecast,CA,Profile,4,,3,Carbon-Min,10.7529,7.1873,7.7013,2648503.8,36300
-forecast,CA,Profile,4,,4,Threshold,10.0805,6.416,6.5664,2666637.8,36300
-forecast,CA,Profile,4,,4,Carbon-Min,10.7449,7.3691,7.6771,2646934.6,36300
-forecast,CA,Persistence,5,,0,Threshold,9.8734,6.6061,6.3221,2669371.0,36300
-forecast,CA,Persistence,5,,0,Carbon-Min,10.5441,7.2782,7.4364,2649507.2,36300
-forecast,CA,Persistence,5,,1,Threshold,9.8457,6.3471,6.3842,2671233.6,36300
-forecast,CA,Persistence,5,,1,Carbon-Min,10.5396,7.1818,7.5064,2650675.0,36300
-forecast,CA,Persistence,5,,2,Threshold,9.7383,6.4573,6.3144,2667487.0,36300
-forecast,CA,Persistence,5,,2,Carbon-Min,10.3825,7.1543,7.4538,2648448.8,36300
-forecast,CA,Persistence,5,,3,Threshold,9.8224,6.5179,6.3499,2676119.0,36300
-forecast,CA,Persistence,5,,3,Carbon-Min,10.5293,7.0413,7.4797,2655140.4,36300
-forecast,CA,Persistence,5,,4,Threshold,9.8435,6.3223,6.2776,2673666.6,36300
-forecast,CA,Persistence,5,,4,Carbon-Min,10.565,7.1185,7.4631,2652268.4,36300
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct,transfer_pct,paused_pct
+forecast,DE,Perfect,0,,0,Threshold,6.68,5.157,5.0962,4532858.8,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,0,Carbon-Min,7.5386,5.9036,7.0819,4491157.2,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,1,Threshold,6.6851,5.0909,5.1981,4533264.4,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,1,Carbon-Min,7.6631,5.9311,7.2186,4485753.0,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,2,Threshold,6.6888,5.1157,5.0578,4527556.2,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,2,Carbon-Min,7.6147,6.0551,7.1637,4482634.8,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,3,Threshold,6.6788,5.1736,5.1742,4536122.2,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,3,Carbon-Min,7.6815,5.9532,7.1993,4487381.2,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,4,Threshold,6.6109,5.0055,5.1245,4541841.0,36300,0.0,0.0,0.0
+forecast,DE,Perfect,0,,4,Carbon-Min,7.5449,5.7769,7.1221,4496416.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,0,Threshold,6.0849,5.0138,5.0464,4561764.8,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,0,Carbon-Min,6.5805,5.8595,7.152,4537695.8,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,1,Threshold,6.1322,5.0165,5.2034,4560123.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,1,Carbon-Min,6.7254,5.708,7.2775,4531308.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,2,Threshold,6.0577,4.9945,5.1005,4558178.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,2,Carbon-Min,6.6576,5.6446,7.2415,4529072.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,3,Threshold,6.0435,5.0744,5.1537,4567002.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,3,Carbon-Min,6.751,5.8044,7.3186,4532614.2,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,4,Threshold,6.0384,4.8044,5.0625,4569680.4,36300,0.0,0.0,0.0
+forecast,DE,Noisy 10%,1,,4,Carbon-Min,6.615,5.5317,7.1793,4541639.2,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,0,Threshold,5.0386,4.7769,5.1521,4612590.4,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,0,Carbon-Min,5.4127,5.3581,7.2236,4594418.8,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,1,Threshold,5.1104,4.7328,5.2406,4609764.2,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,1,Carbon-Min,5.4786,5.4242,7.3266,4591873.8,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,2,Threshold,4.9166,4.7107,5.1572,4613548.8,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,2,Carbon-Min,5.4553,5.2837,7.2982,4587407.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,3,Threshold,5.1394,4.9118,5.1812,4610950.2,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,3,Carbon-Min,5.5106,5.4435,7.3806,4592906.2,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,4,Threshold,5.0247,4.5262,5.0877,4618981.2,36300,0.0,0.0,0.0
+forecast,DE,Noisy 20%,2,,4,Carbon-Min,5.2844,4.9752,7.2324,4606352.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,0,Threshold,3.9335,4.6171,5.3192,4666269.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,0,Carbon-Min,4.2225,5.1157,7.3044,4652230.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,1,Threshold,4.1835,4.5179,5.2737,4654791.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,1,Carbon-Min,4.4448,4.9477,7.3616,4642097.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,2,Threshold,3.9043,4.5399,5.3191,4662667.4,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,2,Carbon-Min,4.4955,4.8733,7.3284,4633978.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,3,Threshold,4.1878,4.6088,5.2612,4657204.0,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,3,Carbon-Min,4.3903,5.1157,7.4361,4647359.4,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,4,Threshold,4.1056,4.4298,5.1277,4663682.6,36300,0.0,0.0,0.0
+forecast,DE,Noisy 30%,3,,4,Carbon-Min,4.1814,4.6309,7.248,4659994.2,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,0,Threshold,4.4123,5.8871,6.0177,4643012.0,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,0,Carbon-Min,4.7801,6.2479,7.5055,4625144.6,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,1,Threshold,4.5359,5.7686,6.1602,4637674.8,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,1,Carbon-Min,4.8091,6.1488,7.6324,4624399.6,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,2,Threshold,4.5183,5.7025,6.0365,4632873.0,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,2,Carbon-Min,4.7951,6.2424,7.539,4619442.4,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,3,Threshold,4.4923,5.8595,6.1398,4642404.2,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,3,Carbon-Min,4.8399,6.2369,7.6114,4625505.4,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,4,Threshold,4.4023,5.686,6.0356,4649252.0,36300,0.0,0.0,0.0
+forecast,DE,Profile,4,,4,Carbon-Min,4.692,6.1653,7.5781,4635163.8,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,0,Threshold,4.8758,5.3994,5.3218,4620496.8,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,0,Carbon-Min,5.2497,5.9862,7.0967,4602334.4,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,1,Threshold,4.898,5.2039,5.5135,4620081.6,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,1,Carbon-Min,5.3144,5.8264,7.2693,4599853.8,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,2,Threshold,4.9304,5.2755,5.3633,4612878.4,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,2,Carbon-Min,5.3031,6.0,7.1337,4594793.4,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,3,Threshold,4.9667,5.4931,5.4429,4619344.0,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,3,Carbon-Min,5.2893,6.0468,7.1974,4603660.8,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,4,Threshold,4.8118,5.1625,5.3273,4629334.6,36300,0.0,0.0,0.0
+forecast,DE,Learned,5,,4,Carbon-Min,5.2512,5.8926,7.1719,4607968.2,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,0,Threshold,3.5904,5.0937,5.0899,4682930.4,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,0,Carbon-Min,4.0709,5.9862,6.974,4659594.0,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,1,Threshold,3.587,5.0386,5.1414,4683771.4,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,1,Carbon-Min,4.1709,5.9008,7.0602,4655405.8,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,2,Threshold,3.6291,5.281,5.1049,4676017.6,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,2,Carbon-Min,4.1224,6.0303,7.0429,4652085.2,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,3,Threshold,3.697,5.3802,5.1598,4681059.0,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,3,Carbon-Min,4.1185,6.1846,7.0594,4660572.0,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,4,Threshold,3.5532,4.9587,5.109,4690545.8,36300,0.0,0.0,0.0
+forecast,DE,Persistence,6,,4,Carbon-Min,4.1116,6.0193,7.0376,4663387.0,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,0,Threshold,6.8118,1.6006,3.9393,454466.0,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,0,Carbon-Min,7.4712,1.865,6.2598,451250.2,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,1,Threshold,7.0337,1.4601,4.0534,453383.0,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,1,Carbon-Min,7.6924,1.8375,6.35,450170.8,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,2,Threshold,6.8921,1.3691,4.015,453979.4,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,2,Carbon-Min,7.6079,1.6529,6.238,450489.4,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,3,Threshold,6.9114,1.5675,4.0603,454677.6,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,3,Carbon-Min,7.5492,1.8871,6.2973,451562.2,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,4,Threshold,6.8933,1.3306,3.9738,454442.2,36300,0.0,0.0,0.0
+forecast,FR,Perfect,0,,4,Carbon-Min,7.5756,1.7576,6.2075,451111.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,0,Threshold,5.9779,2.0496,4.629,458533.0,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,0,Carbon-Min,6.3989,2.427,7.0103,456480.0,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,1,Threshold,6.3009,1.9835,4.7211,456956.6,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,1,Carbon-Min,6.7282,2.3994,7.133,454872.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,2,Threshold,6.1152,1.7879,4.6713,457767.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,2,Carbon-Min,6.579,2.2948,7.0845,455506.0,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,3,Threshold,6.1186,1.854,4.6954,458550.2,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,3,Carbon-Min,6.4827,2.5014,7.1627,456771.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,4,Threshold,6.1423,1.7218,4.5893,458107.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 10%,1,,4,Carbon-Min,6.4613,2.1736,7.0377,456550.4,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,0,Threshold,5.0266,2.4738,4.855,463172.2,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,0,Carbon-Min,5.3167,2.7741,7.1234,461757.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,1,Threshold,5.3806,2.3003,4.9934,461444.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,1,Carbon-Min,5.6265,2.7245,7.2494,460245.6,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,2,Threshold,5.1644,2.0799,4.8607,462403.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,2,Carbon-Min,5.5095,2.5702,7.2331,460721.0,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,3,Threshold,5.1182,2.3719,4.917,463436.4,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,3,Carbon-Min,5.3479,2.8788,7.3021,462314.6,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,4,Threshold,5.184,2.1322,4.9511,462785.0,36300,0.0,0.0,0.0
+forecast,FR,Noisy 20%,2,,4,Carbon-Min,5.4036,2.4022,7.2522,461713.2,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,0,Threshold,4.2923,2.6198,4.969,466753.4,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,0,Carbon-Min,4.5462,2.9477,7.216,465515.0,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,1,Threshold,4.5128,2.5041,5.1691,465677.2,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,1,Carbon-Min,4.6802,2.8292,7.3348,464860.6,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,2,Threshold,4.3203,2.303,4.9615,466519.2,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,2,Carbon-Min,4.5907,2.6116,7.2897,465200.8,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,3,Threshold,4.3758,2.4738,5.0419,467062.4,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,3,Carbon-Min,4.524,3.0551,7.3737,466338.4,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,4,Threshold,4.1507,2.3774,5.143,467828.2,36300,0.0,0.0,0.0
+forecast,FR,Noisy 30%,3,,4,Carbon-Min,4.4251,2.6942,7.3314,466489.2,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,0,Threshold,3.5776,1.4022,4.9337,470239.0,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,0,Carbon-Min,3.7355,1.4931,6.8589,469469.0,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,1,Threshold,3.7993,1.5124,5.0394,469156.6,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,1,Carbon-Min,3.9963,1.595,7.0274,468196.0,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,2,Threshold,3.7102,1.4242,5.0006,469493.8,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,2,Carbon-Min,3.8924,1.6033,6.9394,468605.6,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,3,Threshold,3.5508,1.4628,5.0276,471092.0,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,3,Carbon-Min,3.7361,1.5592,6.9929,470186.8,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,4,Threshold,3.6682,1.3196,4.9592,470183.6,36300,0.0,0.0,0.0
+forecast,FR,Profile,4,,4,Carbon-Min,3.8158,1.4683,6.9338,469463.2,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,0,Threshold,4.008,1.1543,3.9255,468140.0,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,0,Carbon-Min,4.1657,1.3306,5.791,467370.8,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,1,Threshold,4.2653,1.2149,3.9857,466884.0,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,1,Carbon-Min,4.4796,1.405,5.8449,465839.2,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,2,Threshold,4.0729,1.1818,3.9494,467725.4,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,2,Carbon-Min,4.2853,1.3939,5.8503,466690.0,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,3,Threshold,4.0451,1.2121,3.9704,468677.8,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,3,Carbon-Min,4.2939,1.416,5.8524,467462.6,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,4,Threshold,3.9862,1.1433,3.9374,468631.4,36300,0.0,0.0,0.0
+forecast,FR,Learned,5,,4,Carbon-Min,4.1857,1.4325,5.7819,467657.6,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,0,Threshold,2.8492,1.4931,3.9727,473791.4,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,0,Carbon-Min,2.963,1.7245,5.9183,473236.2,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,1,Threshold,3.0981,1.4435,4.0269,472576.4,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,1,Carbon-Min,3.161,1.7631,6.0328,472269.8,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,2,Threshold,2.9565,1.4325,4.0391,473168.8,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,2,Carbon-Min,2.9084,1.6804,5.9767,473403.4,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,3,Threshold,2.9486,1.3884,4.0558,474033.2,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,3,Carbon-Min,3.0794,1.5482,5.9815,473394.4,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,4,Threshold,2.9307,1.4545,4.0222,473783.2,36300,0.0,0.0,0.0
+forecast,FR,Persistence,6,,4,Carbon-Min,2.9983,1.6446,5.9828,473453.0,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,0,Threshold,10.4959,2.8678,4.5682,1651923.1,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,0,Carbon-Min,11.711,3.5592,6.8692,1629496.8,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,1,Threshold,10.7053,2.9036,4.7468,1646518.5,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,1,Carbon-Min,12.0043,3.5702,6.9908,1622565.4,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,2,Threshold,10.6382,3.0661,4.6212,1648376.1,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,2,Carbon-Min,11.9331,3.7686,6.8875,1624490.3,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,3,Threshold,10.5688,2.8567,4.7127,1651921.4,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,3,Carbon-Min,11.8817,3.3664,6.8604,1627671.0,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,4,Threshold,10.8746,2.9063,4.5887,1650857.3,36300,0.0,0.0,0.0
+forecast,GB,Perfect,0,,4,Carbon-Min,12.0413,3.4601,6.9155,1629245.9,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,0,Threshold,9.8898,2.8981,4.6743,1663108.6,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,0,Carbon-Min,10.9562,3.7273,6.9806,1643427.3,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,1,Threshold,10.1881,2.9532,4.7004,1656053.7,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,1,Carbon-Min,11.3211,3.5041,7.0408,1635162.7,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,2,Threshold,10.1039,3.0248,4.579,1658233.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,2,Carbon-Min,11.1351,3.7796,6.964,1639212.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,3,Threshold,10.0984,2.9945,4.695,1660610.9,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,3,Carbon-Min,11.111,3.7658,7.0515,1641907.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,4,Threshold,10.26,3.0606,4.6421,1662240.4,36300,0.0,0.0,0.0
+forecast,GB,Noisy 10%,1,,4,Carbon-Min,11.3054,3.5675,6.9997,1642876.3,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,0,Threshold,8.967,3.0882,4.7002,1680141.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,0,Carbon-Min,9.8378,3.697,7.0745,1664068.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,1,Threshold,9.2516,3.0826,4.8337,1673322.1,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,1,Carbon-Min,10.0551,3.5702,7.1102,1658506.1,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,2,Threshold,9.2119,3.0716,4.7113,1674687.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,2,Carbon-Min,9.9415,3.5813,7.0471,1661229.1,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,3,Threshold,9.0644,3.0028,4.7861,1679710.8,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,3,Carbon-Min,9.8373,3.7383,7.1454,1665433.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,4,Threshold,9.3331,2.9284,4.7075,1679409.4,36300,0.0,0.0,0.0
+forecast,GB,Noisy 20%,2,,4,Carbon-Min,10.1523,3.5702,7.1098,1664236.2,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,0,Threshold,7.9323,3.2755,4.8316,1699236.6,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,0,Carbon-Min,8.6081,3.7163,7.1665,1686764.4,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,1,Threshold,8.0678,3.1157,4.9167,1695151.5,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,1,Carbon-Min,8.6229,3.6474,7.2369,1684915.0,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,2,Threshold,8.1048,3.1708,4.8848,1695108.1,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,2,Carbon-Min,8.7513,3.6033,7.0981,1683182.8,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,3,Threshold,7.987,3.1625,4.9846,1699611.1,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,3,Carbon-Min,8.6828,3.7466,7.2088,1686758.5,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,4,Threshold,8.226,2.8871,4.8825,1699915.6,36300,0.0,0.0,0.0
+forecast,GB,Noisy 30%,3,,4,Carbon-Min,8.8521,3.5813,7.2113,1688318.2,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,0,Threshold,7.2167,2.9972,5.3345,1712444.2,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,0,Carbon-Min,7.5513,3.2094,7.0916,1706269.0,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,1,Threshold,7.4485,3.0716,5.4682,1706571.1,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,1,Carbon-Min,7.7364,3.3802,7.219,1701261.7,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,2,Threshold,7.2783,2.9697,5.3756,1710354.7,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,2,Carbon-Min,7.5088,3.3251,7.2269,1706102.0,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,3,Threshold,7.3236,2.9807,5.4684,1711865.1,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,3,Carbon-Min,7.6233,3.2039,7.2243,1706330.0,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,4,Threshold,7.6459,2.7658,5.4232,1710660.9,36300,0.0,0.0,0.0
+forecast,GB,Profile,4,,4,Carbon-Min,7.752,3.0441,7.1993,1708696.0,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,0,Threshold,7.8719,2.5702,4.2266,1700351.6,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,0,Carbon-Min,8.3244,3.2121,6.255,1692000.4,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,1,Threshold,8.1949,2.5868,4.3355,1692806.6,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,1,Carbon-Min,8.6603,3.3306,6.3432,1684226.5,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,2,Threshold,8.0587,2.5758,4.2409,1695958.1,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,2,Carbon-Min,8.4148,3.2562,6.3334,1689390.6,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,3,Threshold,8.0504,2.4545,4.2807,1698440.1,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,3,Carbon-Min,8.4562,2.9835,6.3208,1690945.1,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,4,Threshold,8.2447,2.4187,4.2759,1699570.5,36300,0.0,0.0,0.0
+forecast,GB,Learned,5,,4,Carbon-Min,8.6636,3.0551,6.3045,1691810.8,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,0,Threshold,5.119,2.8788,4.6921,1751161.3,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,0,Carbon-Min,5.6351,3.6722,6.6652,1741634.9,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,1,Threshold,5.4631,2.843,4.6656,1743178.7,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,1,Carbon-Min,5.8373,3.5868,6.7331,1736278.8,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,2,Threshold,5.2855,2.9669,4.6626,1747113.2,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,2,Carbon-Min,5.5697,3.6722,6.705,1741871.9,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,3,Threshold,5.1651,2.8733,4.7272,1751735.4,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,3,Carbon-Min,5.5399,3.6171,6.7493,1744813.6,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,4,Threshold,5.5793,2.8209,4.6488,1748940.5,36300,0.0,0.0,0.0
+forecast,GB,Persistence,6,,4,Carbon-Min,5.8605,3.5152,6.6854,1743732.5,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,0,Threshold,10.2239,6.4821,6.2737,2658991.6,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,0,Carbon-Min,10.8616,7.314,7.5257,2640103.8,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,1,Threshold,10.2382,6.2424,6.3412,2659604.0,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,1,Carbon-Min,10.9187,7.2479,7.5956,2639443.4,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,2,Threshold,10.1324,6.5069,6.2898,2655839.2,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,2,Carbon-Min,10.8183,7.1625,7.5039,2635570.0,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,3,Threshold,10.2299,6.4821,6.3688,2664024.8,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,3,Carbon-Min,10.9569,7.1074,7.5915,2642451.2,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,4,Threshold,10.287,6.3388,6.3261,2660512.4,36300,0.0,0.0,0.0
+forecast,CA,Perfect,0,,4,Carbon-Min,11.01,7.2397,7.5489,2639071.0,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,0,Threshold,9.6353,6.2342,6.0415,2676424.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,0,Carbon-Min,10.1089,7.2645,7.4962,2662397.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,1,Threshold,9.6564,6.0854,6.0821,2676842.6,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,1,Carbon-Min,10.1745,6.9063,7.5538,2661493.6,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,2,Threshold,9.5219,6.2094,6.0617,2673881.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,2,Carbon-Min,9.9738,7.1708,7.4782,2660527.2,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,3,Threshold,9.5517,6.2259,6.135,2684152.6,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,3,Carbon-Min,10.141,6.8017,7.5469,2666664.2,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,4,Threshold,9.6618,6.0496,6.0409,2679052.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 10%,1,,4,Carbon-Min,10.182,6.8127,7.4776,2663626.6,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,0,Threshold,8.9091,5.9614,5.7347,2697932.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,0,Carbon-Min,8.9913,6.9394,7.4057,2695497.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,1,Threshold,8.8328,5.7989,5.8482,2701247.2,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,1,Carbon-Min,8.9332,6.5868,7.4659,2698272.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,2,Threshold,8.5199,5.8788,5.7845,2703494.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,2,Carbon-Min,8.803,6.7769,7.4906,2695128.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,3,Threshold,8.7525,5.9174,5.858,2707870.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,3,Carbon-Min,8.8041,6.595,7.4778,2706338.2,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,4,Threshold,8.7737,5.7438,5.8006,2705392.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 20%,2,,4,Carbon-Min,8.8321,6.5207,7.3973,2703660.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,0,Threshold,7.8831,5.6915,5.7474,2728320.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,0,Carbon-Min,7.6778,6.4518,7.3663,2734402.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,1,Threshold,7.8753,5.5813,5.7108,2729617.0,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,1,Carbon-Min,7.7593,6.2424,7.4718,2733053.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,2,Threshold,7.5233,5.6887,5.7148,2732944.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,2,Carbon-Min,7.4715,6.2534,7.4183,2734475.8,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,3,Threshold,7.739,5.7273,5.8187,2737945.4,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,3,Carbon-Min,7.5279,6.449,7.545,2744211.6,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,4,Threshold,7.879,5.5482,5.6679,2731924.0,36300,0.0,0.0,0.0
+forecast,CA,Noisy 30%,3,,4,Carbon-Min,7.5213,6.2176,7.4125,2742532.4,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,0,Threshold,10.0961,6.7466,6.5776,2662774.8,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,0,Carbon-Min,10.6471,7.5152,7.6354,2646457.6,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,1,Threshold,10.0468,6.405,6.6083,2665277.0,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,1,Carbon-Min,10.618,7.2039,7.7021,2648352.8,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,2,Threshold,9.9187,6.7052,6.5823,2662156.6,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,2,Carbon-Min,10.5698,7.3168,7.6213,2642912.2,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,3,Threshold,10.0514,6.6667,6.6317,2669321.6,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,3,Carbon-Min,10.7529,7.1873,7.7013,2648503.8,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,4,Threshold,10.0805,6.416,6.5664,2666637.8,36300,0.0,0.0,0.0
+forecast,CA,Profile,4,,4,Carbon-Min,10.7449,7.3691,7.6771,2646934.6,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,0,Threshold,10.0832,6.573,6.4958,2663157.4,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,0,Carbon-Min,10.6495,7.405,7.5205,2646386.2,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,1,Threshold,10.0952,6.405,6.5515,2663841.2,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,1,Carbon-Min,10.689,7.2231,7.6147,2646248.8,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,2,Threshold,9.9918,6.708,6.5189,2659993.6,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,2,Carbon-Min,10.5307,7.3113,7.5099,2644069.0,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,3,Threshold,10.0875,6.6309,6.5813,2668251.0,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,3,Carbon-Min,10.7467,7.1322,7.5789,2648687.8,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,4,Threshold,10.0722,6.3444,6.489,2666883.2,36300,0.0,0.0,0.0
+forecast,CA,Learned,5,,4,Carbon-Min,10.7448,7.2837,7.5823,2646936.0,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,0,Threshold,9.8734,6.6061,6.3221,2669371.0,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,0,Carbon-Min,10.5441,7.2782,7.4364,2649507.2,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,1,Threshold,9.8457,6.3471,6.3842,2671233.6,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,1,Carbon-Min,10.5396,7.1818,7.5064,2650675.0,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,2,Threshold,9.7383,6.4573,6.3144,2667487.0,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,2,Carbon-Min,10.3825,7.1543,7.4538,2648448.8,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,3,Threshold,9.8224,6.5179,6.3499,2676119.0,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,3,Carbon-Min,10.5293,7.0413,7.4797,2655140.4,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,4,Threshold,9.8435,6.3223,6.2776,2673666.6,36300,0.0,0.0,0.0
+forecast,CA,Persistence,6,,4,Carbon-Min,10.565,7.1185,7.4631,2652268.4,36300,0.0,0.0,0.0

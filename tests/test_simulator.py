@@ -44,7 +44,7 @@ def test_persistence_repeats_the_last_observed_day():
     assert f[74] == 26          # two days ahead: same observed day again
 
 
-@pytest.mark.parametrize("method", ["persistence", "profile"])
+@pytest.mark.parametrize("method", ["persistence", "profile", "learned"])
 def test_forecasts_never_use_values_from_the_future(method):
     issued = 40
     changed = ACTUAL[:issued] + [9999.0] * (len(ACTUAL) - issued)
@@ -54,6 +54,35 @@ def test_forecasts_never_use_values_from_the_future(method):
 
 
 DAILY = [100.0 + 50 * (h % 24 >= 12) for h in range(24 * 12)]   # same every day
+
+
+def test_learned_forecast_never_uses_the_future_over_a_long_trace():
+    import random
+    rng = random.Random(0)
+    actual = [200 + 100 * (h % 24 < 8) + rng.gauss(0, 30) for h in range(24 * 40)]
+    issued = 24 * 30 + 7
+    changed = actual[:issued] + [9999.0] * (len(actual) - issued)
+    a = Forecast(actual, "learned").at(issued)
+    b = Forecast(changed, "learned").at(issued)
+    assert a[issued:issued + 60] == b[issued:issued + 60]
+
+
+def test_learned_forecast_falls_back_to_the_profile_at_first():
+    f, p = Forecast(DAILY, "learned").at(30), Forecast(DAILY, "profile").at(30)
+    assert f[30:80] == p[30:80]
+
+
+def test_learned_forecast_learns_a_weekly_pattern():
+    # Weekends are 100 lower; after a few weeks the learned forecast knows
+    # that, while the 7-day profile only averages it in.
+    days = 24 * 7 * 8
+    weekend = [(h // 24) % 7 >= 5 for h in range(days)]
+    actual = [300.0 - 100 * w + 50 * (h % 24 >= 12) for h, w in enumerate(weekend)]
+    issued = 24 * (7 * 6 + 5)                  # a Saturday, 00:00
+    learned = Forecast(actual, "learned", weekend=weekend).at(issued)
+    profile = Forecast(actual, "profile").at(issued)
+    err = lambda f: sum(abs(f[h] - actual[h]) for h in range(issued, issued + 24))
+    assert err(learned) < 0.2 * err(profile)
 
 
 def test_profile_forecast_is_exact_for_a_repeating_day():
@@ -174,12 +203,15 @@ def test_schedules_respect_arrivals_deadlines_and_cores(cores, reserve):
         for r in policy_rows:
             assert r["start_time"] >= r["arrival"]
             assert r["delay"] == r["start_time"] - r["arrival"]
-            assert r["completion_time"] == r["start_time"] + r["runtime"]
             assert r["deadline_miss"] == (r["completion_time"] > r["deadline"])
+            if policy == "Pausable":        # may pause; cores checked in
+                assert r["completion_time"] >= r["start_time"] + r["runtime"]
+                continue                    # test_scheduler instead
+            assert r["completion_time"] == r["start_time"] + r["runtime"]
             for h in range(r["start_time"], r["completion_time"]):
                 used[h] += 1
         # Scored jobs alone never need more cores than there are.
-        assert max(used.values()) <= cores, policy
+        assert not used or max(used.values()) <= cores, policy
 
 
 def test_with_spare_cores_fifo_never_waits_and_nobody_misses():
@@ -253,6 +285,8 @@ def test_drop_misses_runs_nothing_late_and_counts_zero_grams():
     missed = [r for r in rows if r["deadline_miss"]]
     assert missed, "expected an overloaded core to miss deadlines"
     for r in missed:
+        if r["policy"] == "Pausable" and r["start_time"] is not None:
+            continue        # a paused job, once started, is finished late
         assert r["start_time"] is None and r["emissions_gco2"] == 0
     assert all(r["start_time"] is not None for r in rows if not r["deadline_miss"])
 
@@ -303,7 +337,7 @@ def test_cli_builds_a_config():
                            "--drop-misses", "--midnight-cutoff", "--out", "x.csv"])
     assert (cfg.num_jobs, cfg.slack, cfg.cores, cfg.reserve, out) == (25, 12, 4, 1, "x.csv")
     assert cfg.misses == "drop" and cfg.midnight_cutoff
-    assert cfg.policies == ("Threshold", "Carbon-Min", "Hourly")
+    assert cfg.policies == ("Threshold", "Carbon-Min", "Hourly", "Pausable")
     cfg, _ = parse_args(["10", "--policies", "Hourly", "--forecast", "profile"])
     assert cfg.policies == ("Hourly",) and cfg.forecast == "profile"
 
@@ -320,3 +354,8 @@ def test_cli_builds_a_config():
 def test_cli_rejects_bad_arguments(argv):
     with pytest.raises(SystemExit):
         parse_args(argv)
+
+
+def test_norway_and_poland_files_get_their_time_zones():
+    assert zone_timezone("data/em_NO-NO1_2024_hourly.csv") == "Europe/Oslo"
+    assert zone_timezone("em_PL_2023_hourly.csv") == "Europe/Warsaw"

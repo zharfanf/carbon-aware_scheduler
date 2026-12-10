@@ -1,0 +1,10 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+movecost,Europe,free,0,free,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movecost,Europe,free,0,free,space,5,23.938,0.117,0.432,0.045,0.1,0.003,15.066,0.137,0.0,0.0,0.0,0.0
+movecost,Europe,free,0,free,both,5,38.125,0.142,1.43,0.048,9.455,0.047,23.102,0.078,0.0,0.0,0.0,0.0
+movecost,Europe,realistic,1,realistic,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movecost,Europe,realistic,1,realistic,space,5,26.76,0.215,1.4,0.068,0.384,0.005,27.377,0.178,4.751,0.037,0.0,0.0
+movecost,Europe,realistic,1,realistic,both,5,37.595,0.182,2.525,0.118,9.646,0.049,25.004,0.109,5.26,0.02,0.0,0.0
+movecost,Europe,heavy,2,heavy,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movecost,Europe,heavy,2,heavy,space,5,18.337,0.178,3.198,0.093,1.207,0.007,33.185,0.113,21.755,0.051,0.0,0.0
+movecost,Europe,heavy,2,heavy,both,5,27.067,0.152,4.561,0.155,9.743,0.066,24.548,0.071,20.841,0.087,0.0,0.0

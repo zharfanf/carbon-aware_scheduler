@@ -14,20 +14,58 @@ home region; flexible jobs may run anywhere, depending on the mode:
   both   any region and any start time: Hourly over all regions' cores
 
 Every mode re-plans each hour like the Hourly policy (see
-scheduler.hourly_carbon_min). A region takes in other regions' jobs only
+scheduler.hourly_carbon_min); with pausable=True, flexible jobs may also
+pause and resume as in the Pausable policy (home and both modes; a moved
+job stays in the region it moved to). A region takes in other regions' jobs only
 while it keeps `guest_reserve` cores free for its own urgent jobs. FIFO in
 each home region is the baseline.
 
-This ignores the cost of moving a job (data transfer, latency), so the
-savings are an upper estimate of what moving work between regions offers.
-"""
-from dataclasses import replace
+Moving a job has a cost (MoveCost): its input data must be sent first,
+which takes `delay` hours, and the network uses energy for each GB sent
+(NETWORK_KWH_PER_GB), charged at the mean carbon intensity of the two
+regions at the hour of the move. The scheduler weighs that against the
+carbon it saves. Data sizes per job type (DATA_GB) are assumptions; the
+MOVE_COSTS scenarios scale them, from free to five times larger.
 
-from scheduler import fifo_schedule, make_timeline, _mark_busy
+Jobs may use several cores (job["cores"], as trace jobs do): they need that
+many free cores, and their data scales with their cores. With traces, give
+each region a different trace_skip_days, or every region replays the same
+jobs.
+"""
+from dataclasses import dataclass, replace
+
+from scheduler import (PAUSE_OVERHEAD, fifo_schedule, make_timeline, _mark_busy,
+                       _pausable_hours, pausable_emissions, width)
 from simulator import hours_between, run_policy, setup
 
 MODES = ("home", "space", "both")
 GUEST_RESERVE = 6
+
+# Input data a job must send to run elsewhere, in GB per core it uses
+# (assumed; synthetic jobs use one core). Urgent jobs never move.
+DATA_GB = {"IoT": 0.0, "Web": 0.0, "Multimedia": 1.0, "DataAnalytics": 5.0,
+           "ML": 10.0, "HPC": 2.0}
+# Network energy per GB sent. Aslan et al. (J. Industrial Ecology, 2018)
+# found 0.06 kWh/GB in 2015, halving about every two years; 0.01 is a
+# middle estimate for 2024 that includes the data centres' own networks.
+NETWORK_KWH_PER_GB = 0.01
+
+
+@dataclass(frozen=True)
+class MoveCost:
+    delay: int = 0             # hours from deciding to move to the earliest start
+    data_scale: float = 0.0    # data sent, as a multiple of DATA_GB
+
+    def kwh(self, job):
+        return (self.data_scale * DATA_GB[job["type"]] * width(job)
+                * NETWORK_KWH_PER_GB)
+
+
+MOVE_COSTS = {
+    "free": MoveCost(0, 0.0),          # the upper estimate: moving costs nothing
+    "realistic": MoveCost(1, 1.0),
+    "heavy": MoveCost(3, 5.0),         # slow links and five times the data
+}
 
 
 def multi_setup(cfgs):
@@ -38,85 +76,146 @@ def multi_setup(cfgs):
     return [setup(c, t0=t0, hours=hours) for c in cfgs]
 
 
-def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve):
+def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
+               cost=MOVE_COSTS["free"], pausable=False, remaining=None,
+               committed=None, running=(), overhead=PAUSE_OVERHEAD):
     """As scheduler._plan_hour, with a choice of region. Returns
-    [(job, region)] to start at hour t."""
+    [(job, region, start)] to act on at hour t: jobs that run now in their
+    home region (or the region they moved to), and jobs that move now to
+    another region, where they can start `cost.delay` hours from now
+    (start is an offset from t).
+
+    With pausable, flexible jobs may pause (as scheduler.hourly_pausable,
+    except in "space" mode, which never waits): `remaining` holds their
+    hours still to run, `committed` maps the jobs already moved to
+    (region, first hour they can run there), and `running` the jobs that
+    ran in hour t - 1."""
+    remaining = remaining or {}
+    committed = committed or {}
+
+    def left(j):
+        return remaining.get(j["id"], j["runtime"])
+
     on_time, late = [], []
     for j in waiting:
-        (on_time if j["deadline"] - j["runtime"] >= t else late).append(j)
-    on_time.sort(key=lambda j: (j["deadline"] - j["runtime"], j["arrival"], j["id"]))
+        (on_time if j["deadline"] - left(j) >= t else late).append(j)
+    on_time.sort(key=lambda j: (j["deadline"] - left(j), j["arrival"], j["id"]))
     late.sort(key=lambda j: (j["deadline"], j["arrival"], j["id"]))
 
-    end = max([j["deadline"] for j in on_time] + [t + j["runtime"] for j in late])
+    end = max([j["deadline"] for j in on_time] + [t + left(j) for j in late])
     end = min(end, len(timelines[0]))
     plans = [tl[t:end] for tl in timelines]
-    cums = []
+    cums, here, carbs = [], [], []
     for s in setups:
+        f = s.forecast.at(t)
+        carb = f[t:end]
         cum = [0.0]
-        for v in s.forecast.at(t)[t:end]:
+        for v in carb:
             cum.append(cum[-1] + v)
         cums.append(cum)
+        carbs.append(carb)
+        here.append(f[t])
+    delay = cost.delay
 
-    def free(r, s, runtime, keep=0):
+    def transfer(j, r):
+        return cost.kwh(j) * (here[j["region"]] + here[r]) / 2
+
+    def emissions(j, r, s):
+        e = j["power"] * (cums[r][s + j["runtime"]] - cums[r][s])
+        if r != j["region"]:
+            e += transfer(j, r)
+        return e
+
+    def free(r, s, runtime, keep=0, w=1):
         plan = plans[r]
         return s + runtime <= len(plan) and all(
-            plan[h] > keep for h in range(s, s + runtime))
-
-    def take(r, s, runtime):
-        for h in range(s, s + runtime):
-            plans[r][h] -= 1
+            plan[h] >= w + keep for h in range(s, s + runtime))
 
     now, leftover = [], []
     for j in on_time:
-        rt, latest = j["runtime"], j["deadline"] - j["runtime"] - t
+        rt, latest, w = left(j), j["deadline"] - left(j) - t, width(j)
+        home = j["region"]
         flexible = j["slack"] > urgent_slack and mode != "home"
-        regions = range(len(setups)) if flexible else [j["region"]]
+        pause = pausable and j["slack"] > urgent_slack and mode != "space"
+        moved = j["id"] in committed
+        if moved:
+            r, avail = committed[j["id"]]
+            options = [(r, max(0, avail - t))]
+        elif flexible:
+            options = [(r, delay if r != home else 0) for r in range(len(setups))]
+        else:
+            options = [(home, 0)]
         best = None
-        if mode == "space" and flexible:
-            # Start now in the cleanest region with a core free now ...
-            for r in regions:
-                keep = guest_reserve if r != j["region"] else 0
-                if free(r, 0, rt, keep):
-                    key = (cums[r][rt] - cums[r][0], 0)
+        if mode == "space" and flexible and not moved:
+            # Start as soon as possible in the cleanest region with a core
+            # free then (now at home, after the transfer elsewhere) ...
+            for r, s in options:
+                away = r != home
+                if s <= latest and free(r, s, rt, guest_reserve if away else 0, w):
+                    key = (emissions(j, r, s), s)
                     if best is None or key < best[0]:
-                        best = (key, r, 0)
+                        best = (key, r, list(range(s, s + rt)))
             # ... or wait at home for the first free core, as FIFO.
             if best is None:
-                r = j["region"]
-                s = next((s for s in range(latest + 1) if free(r, s, rt)), None)
+                s = next((s for s in range(latest + 1) if free(home, s, rt, 0, w)),
+                         None)
                 if s is not None:
-                    best = (None, r, s)
+                    best = (None, home, list(range(s, s + rt)))
         else:
-            for r in regions:
-                keep = guest_reserve if r != j["region"] else 0
-                for s in range(latest + 1):
-                    if not free(r, s, rt, keep):
+            for r, earliest in options:
+                keep = guest_reserve if r != home else 0
+                if pause:
+                    hours = [h for h in range(earliest, j["deadline"] - t)
+                             if plans[r][h] >= w + keep]
+                    hs = _pausable_hours(hours, carbs[r], rt, overhead,
+                                         j["id"] in running and earliest == 0)
+                    if hs is None:
                         continue
-                    key = (cums[r][s + rt] - cums[r][s], s)
+                    e = pausable_emissions(j, hs, carbs[r], overhead)
+                    if r != home and not moved:
+                        e += transfer(j, r)
+                    key = (e, hs[0])
                     if best is None or key < best[0]:
-                        best = (key, r, s)
+                        best = (key, r, hs)
+                    continue
+                for s in range(earliest, latest + 1):
+                    if not free(r, s, rt, keep, w):
+                        continue
+                    key = (emissions(j, r, s), s)
+                    if best is None or key < best[0]:
+                        best = (key, r, list(range(s, s + rt)))
         if best is None:
             leftover.append(j)
             continue
-        _, r, s = best
-        take(r, s, rt)
-        if s == 0:
-            now.append((j, r))
+        _, r, hs = best
+        for h in hs:
+            plans[r][h] -= w
+        if hs[0] == (delay if r != home and not moved else 0):
+            now.append((j, r, hs[0]))   # run now, or move now
 
     for j in late + sorted(leftover, key=lambda j: (j["deadline"], j["id"])):
-        if free(j["region"], 0, j["runtime"]):
-            take(j["region"], 0, j["runtime"])
-            now.append((j, j["region"]))
+        r, avail = committed.get(j["id"], (j["region"], t))
+        if avail > t:
+            continue                    # still waiting for its data
+        pause = pausable and j["slack"] > urgent_slack and mode != "space"
+        need = 1 if pause else left(j)
+        if free(r, 0, need, 0, width(j)):
+            for h in range(need):
+                plans[r][h] -= width(j)
+            now.append((j, r, 0))
     return now
 
 
-def hourly_multi(setups, cores, mode, urgent_slack=1, guest_reserve=GUEST_RESERVE):
-    """Returns {job id: (region, start)} for all regions' jobs."""
+def hourly_multi(setups, cores, mode, urgent_slack=1, guest_reserve=GUEST_RESERVE,
+                 cost=MOVE_COSTS["free"], pausable=False, overhead=PAUSE_OVERHEAD):
+    """Returns {job id: (region, [hours it ran], hour moved or None)} for all
+    regions' jobs."""
     hours = setups[0].hours
     timelines = [make_timeline(hours, cores) for _ in setups]
     order = sorted((j for s in setups for j in s.jobs),
                    key=lambda j: (j["arrival"], j["id"]))
-    starts, waiting = {}, []
+    ran, remaining, committed, running = {}, {}, {}, set()
+    waiting = []
     i, t = 0, 0
     while i < len(order) or waiting:
         if not waiting:
@@ -126,19 +225,49 @@ def hourly_multi(setups, cores, mode, urgent_slack=1, guest_reserve=GUEST_RESERV
             i += 1
         if t >= hours:
             raise RuntimeError("timeline too short")
-        for j, r in _plan_hour(t, waiting, setups, timelines, mode, urgent_slack,
-                               guest_reserve):
-            _mark_busy(timelines[r], t, j["runtime"])
-            starts[j["id"]] = (r, t)
-            waiting.remove(j)
+        now = _plan_hour(t, waiting, setups, timelines, mode, urgent_slack,
+                         guest_reserve, cost, pausable, remaining, committed,
+                         running, overhead)
+        running = set()
+        for j, r, s in now:
+            jid = j["id"]
+            left = remaining.get(jid, j["runtime"])
+            pause = pausable and j["slack"] > urgent_slack and mode != "space"
+            if r != j["region"] and jid not in committed:      # moves now
+                if pause:
+                    # Runs from t + s on, in region r, pausing as needed.
+                    committed[jid] = (r, t + s)
+                    ran[jid] = (r, [], t)
+                    continue
+                if t + s + left > hours:
+                    raise RuntimeError("timeline too short")
+                _mark_busy(timelines[r], t + s, left, width(j))
+                ran[jid] = (r, list(range(t + s, t + s + left)), t)
+                waiting.remove(j)
+                continue
+            run = 1 if pause else left
+            if pause:
+                committed.setdefault(jid, (r, t))   # once started, it stays put
+            if t + run > hours:
+                raise RuntimeError("timeline too short")
+            _mark_busy(timelines[r], t, run, width(j))
+            ran.setdefault(jid, (r, [], None))[1].extend(range(t, t + run))
+            remaining[jid] = left - run
+            running.add(jid)
+            if not remaining[jid]:
+                waiting.remove(j)
         t += 1
-    return starts
+    return ran
 
 
-def run_spatial(cfgs, modes=MODES, guest_reserve=GUEST_RESERVE):
+def run_spatial(cfgs, modes=MODES, guest_reserve=GUEST_RESERVE,
+                cost=MOVE_COSTS["realistic"], pausable=False):
     """Run FIFO (home) and each mode over the regions in `cfgs` (one Config
-    per zone, same days and cores). Returns {mode: metrics}, with savings
-    against FIFO over all regions together."""
+    per zone, same days and cores), with `cost` for each move, and, if
+    pausable, pause and resume for flexible jobs (not in "space" mode).
+    Returns {mode: metrics}, with savings against FIFO over all regions
+    together; transfer_pct is the share of a mode's emissions spent moving
+    data."""
     setups = multi_setup(cfgs)
     for r, s in enumerate(setups):
         for j in s.jobs:
@@ -146,34 +275,45 @@ def run_spatial(cfgs, modes=MODES, guest_reserve=GUEST_RESERVE):
             j["id"] = r * 10_000_000 + j["id"]
     cores, urgent = cfgs[0].cores, cfgs[0].urgent_slack
 
-    def emissions(j, r, start):
-        return j["power"] * sum(setups[r].actual[start:start + j["runtime"]])
+    def transfer(j, r, moved_at):
+        if moved_at is None:
+            return 0.0
+        home = setups[j["region"]].actual[moved_at]
+        return cost.kwh(j) * (home + setups[r].actual[moved_at]) / 2
 
     placed = {"FIFO": {}}
     for r, s in enumerate(setups):
         fifo = run_policy(fifo_schedule, s.jobs, s.forecast, cores, s.hours,
                           None, 30)
-        placed["FIFO"].update({k: (r, v) for k, v in fifo.items()})
+        rt = {j["id"]: j["runtime"] for j in s.jobs}
+        placed["FIFO"].update({k: (r, list(range(v, v + rt[k])), None)
+                               for k, v in fifo.items()})
     for mode in modes:
-        placed[mode] = hourly_multi(setups, cores, mode, urgent, guest_reserve)
+        placed[mode] = hourly_multi(setups, cores, mode, urgent, guest_reserve,
+                                    cost, pausable)
 
     scored = [j for s in setups for j in s.jobs if j["scored"]]
     out = {}
     for name, starts in placed.items():
-        total = misses = moved = delay = 0
+        total = misses = moved = delay = sent = paused = 0
         by_region = [0.0] * len(setups)
         for j in scored:
-            r, start = starts[j["id"]]
-            e = emissions(j, r, start)
-            total += e
+            r, hours_run, moved_at = starts[j["id"]]
+            e = pausable_emissions(j, hours_run, setups[r].actual)
+            x = transfer(j, r, moved_at)
+            sent += x
+            total += e + x
             by_region[r] += e
-            misses += start + j["runtime"] > j["deadline"]
+            misses += hours_run[-1] + 1 > j["deadline"]
             moved += r != j["region"]
-            delay += start - j["arrival"]
+            delay += hours_run[0] - j["arrival"]
+            paused += hours_run[-1] - hours_run[0] + 1 > len(hours_run)
         out[name] = {"emissions": total, "miss_pct": 100 * misses / len(scored),
                      "moved_pct": 100 * moved / len(scored),
+                     "paused_pct": 100 * paused / len(scored),
                      "avg_delay": delay / len(scored), "n": len(scored),
-                     "by_region": by_region}
+                     "by_region": by_region,
+                     "transfer_pct": 100 * sent / total if total else 0.0}
     for m in out.values():
         m["saving_pct"] = 100 * (1 - m["emissions"] / out["FIFO"]["emissions"])
     return out

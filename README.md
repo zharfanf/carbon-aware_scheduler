@@ -4,12 +4,12 @@ Carbon-aware scheduler
 Provide scheduler that is carbon aware to minimize carbon emissions while still meeting jobs' delay requirement
 
 ## Current progress
-Carbon intensity comes from real hourly data (Electricity Maps for Germany, France and California; NESO for Great Britain) or a built-in synthetic curve. Jobs are still synthetic. Four policies are compared: FIFO (baseline), Threshold, Carbon-Min, and Hourly (Carbon-Min re-planned every hour).
+Carbon intensity comes from real hourly data (Electricity Maps for Germany, France, California, Norway and Poland; NESO for Great Britain) or a built-in synthetic curve. Jobs are synthetic by default, or real jobs from a cluster log (Parallel Workloads Archive). Five policies are compared: FIFO (baseline), Threshold, Carbon-Min, Hourly (Carbon-Min re-planned every hour) and Pausable (Hourly, with pause and resume).
 
 ### Changes
-- **Real carbon data.** `fetch_electricitymaps.py` and `fetch_uk_carbon.py` download hourly carbon intensity; 2024 is included in `data/` for DE, FR, US-CAL-CISO and GB.
+- **Real carbon data.** `fetch_electricitymaps.py` and `fetch_uk_carbon.py` download hourly carbon intensity; 2023 and 2024 are in `data/` for DE, FR, US-CAL-CISO and GB, and for NO-NO1 and PL (spatial experiments only).
 - **Multiple cores.** `--cores N` replaces the single machine, which was so overloaded that most jobs missed their deadline under every policy.
-- **Tests and evaluation.** `tests/` (pytest, 133 tests) and `evaluate.py`, which runs every experiment over 4 zones, a full year and 5 seeds and draws the figures for the report.
+- **Tests and evaluation.** `tests/` (pytest, 188 tests) and `evaluate.py`, which runs every experiment over 4 zones, a full year and 5 seeds and draws the figures for the report.
 - **Every job runs.** Missed jobs used to count as 0 gCO2, so a policy that dropped jobs looked greener. They now run late and their emissions count.
 - **Continuous days.** Days share one timeline, so evening jobs keep their slack past midnight; a warm-up day is simulated first and not scored. `--days 363` runs a full year in a few seconds.
 - **Local time.** Jobs arrive at local hours in the carbon zone's time zone; before, arrivals were in UTC, which put California's daytime jobs at night.
@@ -21,6 +21,13 @@ Carbon intensity comes from real hourly data (Electricity Maps for Germany, Fran
 - **Best possible schedule.** `optimal.py` solves a linear program that knows the actual carbon and every job in advance. Its emissions are a lower bound for any scheduler, so results can be read as a share of what is achievable.
 - **Moving jobs between regions.** `spatial.py` gives each region its own data centre and jobs; flexible jobs may run in another region (urgent ones stay home), and a region keeps 6 cores free for its own urgent jobs when taking in others'.
 - **Hold-out year.** 2023 data for all four zones, to check the results on a year the profile forecast was not tuned on (`python evaluate.py --year 2023`).
+- **Cost of moving jobs.** A job moved to another region now waits for its input data to arrive, and sending the data uses network energy, charged at the two regions' carbon intensity. The scheduler weighs that cost against the carbon it saves. Data sizes per job type are assumptions, so the `movecost` experiment tries free, realistic (1 h, 1-10 GB) and heavy (3 h, 5x the data) transfers.
+- **Pause and resume.** The `Pausable` policy lets flexible jobs stop at the end of any hour and continue later, as batch jobs that checkpoint can. Each resume costs 6 minutes of extra energy, so a job pauses only when that pays. Urgent jobs still run without a break. The best-possible bound has a matching version that allows pausing.
+- **Norway and Poland.** 2023-2024 data for Norway (Oslo area, hydro, about 26 g/kWh) and Poland (coal, about 670 g/kWh), used in the spatial experiments to show how the grid mix changes what moving work can save.
+- **Moving jobs, improved.** The multi-region scheduler can use the learned forecast and pause and resume. A pausable job that moves stays in the region it moved to, and one that has started stays put.
+- **Learned forecast.** `--forecast learned`: a linear model for each number of hours ahead, using the profile, yesterday's value, the latest anomaly and weekends. It is refitted every week on the last 8 weeks, so it never sees the future (`learned.py`).
+- **Real job traces.** `--trace FILE` replays real jobs from a [Parallel Workloads Archive](https://www.cs.huji.ac.il/labs/parallel/workload/) log (`traces.py`) instead of synthetic ones. Jobs keep their weekday, hour of day, run time and processor count; jobs may now use several cores. See "Real job traces" below.
+- **How much history the forecast needs.** The profile forecast's 7 days is now a setting (`profile_days`). The `history` experiment tries 1, 2, 3, 5, 7 and 14 days, and `spatial_history` does the same when jobs can move between regions.
 
 ### Results so far
 From `python evaluate.py`: full year 2024 (Jan 2 to Dec 29), 5 seeds, 100 jobs per day, 16 cores, realistic slack. Each cell is emissions saved vs FIFO / share of deadlines missed (means over seeds; standard deviations are at most 0.2 points).
@@ -41,20 +48,75 @@ Moving flexible jobs between regions (Hourly with the profile forecast, each reg
 | Europe (DE, FR, GB) | 5.8% / 2.0% | 23.9% / 0.4% | 38.1% / 1.4% |
 | All four | 7.5% / 2.4% | 23.5% / 0.4% | 35.2% / 1.7% |
 
+(These two tables come from the run before the latest changes; moving data was still free. A full re-run with transfer costs, pause and resume, the learned forecast and Norway and Poland is in progress.)
+
 Findings:
 - **The naive evaluation overstated savings by 1.6-2.5x.** Counting missed jobs as 0 g and UTC arrival times inflated savings; the midnight cutoff hid some (evening jobs lost their slack). See `fig_pitfalls.png`.
 - **The profile forecast halves the error a few hours ahead** (Germany 21.7% to 12.7% of the mean at 6 h, Great Britain 32.7% to 18.8%) and adds up to 3 points of savings. Its gain is smallest in California, where yesterday is already a good guess.
 - **Hour-by-hour scheduling halves missed deadlines without reserved cores.** Because nothing is booked, an urgent job that arrives displaces a planned one. Reserving cores only hurts it: flexible jobs then wait until their last possible hour.
 - **The best schedule misses no deadlines and saves 10-16%.** The improved scheduler reaches about half of that in Germany, France and Great Britain and 80% in California. Most of the gap is forecasting: the hourly scheduler with a perfect forecast gets within 1-3 points of the bound.
-- **Moving jobs between regions saves far more than waiting.** Running flexible jobs where the grid is cleanest saves 24% with almost no delay, and 35-38% combined with time shifting, against 6-8% from time shifting alone. The limit is the clean region's spare capacity (France). This ignores the cost of moving data.
+- **Moving jobs between regions saves far more than waiting.** Running flexible jobs where the grid is cleanest saves 24% with almost no delay, and 35-38% combined with time shifting, against 6-8% from time shifting alone. The limit is the clean region's spare capacity (France). These figures assume moving data is free; see below for the cost.
 - **Slack limits the savings most.** With the same slack for every job and unlimited cores, a perfect forecast saves 19-38% at 24 h and 34-61% at a week; a forecast based on past days cannot use more than about 24 h.
 - **Busy cores leave little room.** Savings fall towards zero and misses rise to 10-23% as utilisation approaches 90%.
 - **The results hold on 2023**, a year the profile forecast was not tuned on (`results/eval_2023/`): the improvements raise savings from 2.3-6.8% to 3.8-7.4% and cut misses roughly in half; the best possible is 9-13%.
 
-Jobs are synthetic and carbon intensity is the average, not the marginal, so these are estimates for this model.
+#### Significance (2024, full year)
+Paired tests from `python significance.py` (pooled over the four zones, 20 pairs; differences in percentage points with 95% confidence intervals; * Holm-adjusted p < 0.05, ** p < 0.01, *** p < 0.001):
+
+| Comparison | CO2 saved | Missed deadlines |
+|---|---|---|
+| profile vs yesterday forecast (Carbon-Min) | +0.89 [0.58, 1.21] *** | -0.04 [-0.16, 0.08] |
+| hour by hour vs on arrival (profile) | +0.84 [0.58, 1.10] *** | -2.22 [-2.81, -1.62] *** |
+| learned vs profile forecast (Hourly) | +0.69 [0.47, 0.90] *** | -0.22 [-0.29, -0.16] *** |
+| pause and resume vs not (learned) | -0.01 [-0.07, 0.05] | -1.23 [-1.47, -0.99] *** |
+| 7 vs 1 days of history (Hourly) | +1.50 [0.97, 2.02] *** | +0.20 [0.09, 0.31] ** |
+| 14 vs 7 days of history (Hourly) | +0.25 [0.19, 0.32] *** | -0.03 [-0.08, 0.02] |
+| moving in Europe: region and time vs time only (5 pairs) | +31.8 [31.7, 32.0] *** | +0.55 [0.44, 0.66] ** |
+| moving: realistic vs free transfers (5 pairs) | -0.53 [-0.62, -0.44] *** | +1.09 [1.00, 1.20] *** |
+| moving: heavy vs realistic transfers (5 pairs) | -10.5 [-10.6, -10.5] *** | +2.04 [1.97, 2.10] *** |
+
+Every improvement to the forecast or the scheduler is significant, though each is under 1 point. Pause and resume does not change the CO2 saved but cuts missed deadlines by 1.2 points. A 14-day profile is significantly better than 7 days, but only by 0.25 points. The comparisons with the bound, the spatial improvements and the trace are added when those runs finish.
+
+#### Latest additions
+The forecast-error numbers below are final (full years 2024 and 2023). The others are **preliminary**: they come from short test runs (2-4 weeks, 1-2 seeds) and will be replaced by the full-year run.
+
+**Learned forecast** (mean absolute error, % of each zone's mean, 2024):
+
+| Zone | Profile 6 h | Learned 6 h | Profile 24 h | Learned 24 h |
+|---|---|---|---|---|
+| Germany | 12.7 | 12.5 | 20.5 | 20.4 |
+| France | 15.9 | 15.6 | 18.9 | 20.4 |
+| Great Britain | 18.8 | 18.8 | 30.4 | 30.9 |
+| California | 8.6 | 8.2 | 10.3 | 10.2 |
+
+The learned forecast is better 1-6 hours ahead but no better a day ahead, and slightly worse in 2023. The length of its training window (4 weeks to a year) changes the error by under 1 point. Carbon history alone has little more to give; the remaining error is mostly weather.
+
+**Days of history in the profile forecast** (error averaged over the four zones, % of the zone's mean):
+
+| Days averaged | 1 h | 6 h | 12 h | 24 h | 24 h, 2023 |
+|---|---|---|---|---|---|
+| 1 (= same as yesterday) | 21.1 | 21.1 | 21.1 | 21.1 | 19.1 |
+| 2 | 14.1 | 17.1 | 18.9 | 20.9 | 19.1 |
+| 3 | 10.6 | 15.5 | 18.1 | 20.6 | 18.9 |
+| 5 | 7.6 | 14.4 | 17.6 | 20.3 | 18.6 |
+| 7 (default) | 6.1 | 14.0 | 17.3 | 20.0 | 18.4 |
+| 14 | 4.8 | 13.8 | 17.1 | 20.1 | 18.5 |
+
+Fewer days is worse in every zone, Great Britain included, and 7 days is where it levels off; 2023 agrees. With 1 day the profile equals yesterday's value, so the correction from the latest hour is always zero.
+
+Preliminary findings:
+- **Pause and resume mostly helps deadlines, not carbon.** On a month of Great Britain data with a perfect forecast, Pausable saves the same 14.5% as Hourly but misses 0.2% of deadlines instead of 1.3%. Jobs here run only 1-3 hours, so splitting them gains little: the best possible schedule with pausing saves only 0.2 points more than without.
+- **Transfer costs reduce, but do not remove, the gain from moving jobs.** In Europe, moving in both region and time saved 36.6% with free transfers, 35.9% with realistic ones (about 5% of emissions spent sending data) and 25.6% with heavy ones (about 20%).
+- **A hydro grid and a coal grid make moving even more valuable.** Adding Norway and Poland to Europe raised the saving from moving in region and time from about 32% to 42%, and Poland with Norway alone reached 42%.
+- **When jobs can move, the forecast matters little.** In Europe, moving in region and time saved about 32% whether the profile forecast averaged 1 or 14 days, and the learned forecast and pausing together added under 2 points. The gap between regions dominates.
+
+- **Real HPC jobs leave less room than synthetic ones.** Four weeks of the HPC2N log (March, German carbon data, profile forecast) on its real 240 processors: Hourly saves 2.0% and Pausable 2.2%, and every policy misses many deadlines (FIFO 24%) because the cluster is busy and run times are rounded up to whole hours. With 360 processors, Hourly saves 4.4% and Pausable 4.8% (misses 10.2% and 7.7%, against 10.5% for FIFO). Long HPC jobs give pause and resume more to work with than our 1-3 hour synthetic jobs. This matches Sukprasert et al. (EuroSys 2024), who found small gains from shifting real workloads in time.
+- **The bounds and moving between regions also work with real jobs.** On two weeks of the HPC2N log in Germany with 360 processors and a perfect forecast, the best possible schedule saves 4.7% (7.7% if jobs may pause), against 3.8% for Hourly and 5.3% for Pausable. Replaying the log in Germany, France and Great Britain (a different week in each) and moving jobs in region and time saves 51% (52% with pausing; about 2% of emissions spent sending data), against 2.6% from time shifting alone. Unlike with synthetic jobs, moving raises missed deadlines (10.6% for FIFO, 17% when moving), because the many-core jobs moved to France fill its spare cores.
+
+Carbon intensity is the average, not the marginal, so these are estimates for this model.
 
 ### Next steps
-- Count the cost of moving jobs between regions (data transfer, latency).
+- Use weather forecasts (wind, sun) in the learned forecast; carbon history alone has little more to give.
 - Stop Hourly from postponing jobs for tiny forecast gains (start now unless later is clearly cleaner).
 - Give job types different power draws (e.g. GPU-heavy ML jobs).
 
@@ -72,13 +134,37 @@ Without a year, it adds the last 24 hours to `data/em_DE_hourly.csv`.
 
 Downloads NESO's official [Historic GB Generation Mix](https://www.neso.energy/data-portal/historic-generation-mix) dataset and writes `data/uk_2024_hourly.csv` (hourly gCO2/kWh, UTC). Several years can be given at once.
 
+## Real job traces
+Jobs can come from a real cluster's accounting log instead of `generate_jobs.py`. The loader reads the Standard Workload Format (SWF) used by the [Parallel Workloads Archive](https://www.cs.huji.ac.il/labs/parallel/workload/logs.html). The tested log is HPC2N Seth: a 240-processor Linux cluster in Sweden, July 2002 to January 2006, 202,871 jobs in the cleaned version. Download it into `data/traces/`:
+
+``curl -L -o data/traces/HPC2N-2002-2.2-cln.swf.gz https://www.cs.huji.ac.il/labs/parallel/workload/l_hpc2n/HPC2N-2002-2.2-cln.swf.gz``
+
+Then run, for example:
+
+``python simulator.py 1 --trace data/traces/HPC2N-2002-2.2-cln.swf.gz --carbon data/em_DE_2024_hourly.csv --day 2024-03-04 --days 28 --cores 240 --forecast profile``
+
+How a log is replayed (`traces.py`):
+- **Dates.** The log is from other years than the carbon data, so trace day k becomes simulated day k, starting on the same weekday. Each job keeps its local hour of day, moved to the carbon zone's time zone.
+- **Whole hours.** A job arrives in the hour it was submitted and runs for its run time rounded up. This makes the cluster busier than it really was: a 3-minute job holds its processors for a full hour. Use more `--cores` than the real machine to offset it.
+- **Cores and power.** A job uses as many cores as it had processors (at most `--cores`), and draws 0.1 kW per core. Savings in % do not depend on the power.
+- **Slack.** Logs do not record deadlines. `--trace-slack stretch` (default) lets a job finish up to `--trace-stretch` (default 2) times its run time after it arrives, at most 48 h later. `--trace-slack wait` gives each job the time it actually waited in the queue on the real machine.
+- **Bounds and moving between regions.** Trace jobs work in the best-possible bound (with and without pausing) and in `spatial.py`. A moved trace job sends 2 GB per core it uses (assumed). When several regions replay the same log, give each a different `trace_skip_days` so they get different weeks of jobs.
+
+In `evaluate.py`, the `trace`, `trace_bound` and `trace_spatial` experiments use this log with 360 cores (1.5 times the real 240, to offset the rounding up to hours). The log is fixed, so instead of seeds the year is split into 4 quarters, each replaying a different part of the log; tables give the mean and standard deviation over the quarters.
+
+Other logs in the archive use the same format and should load the same way; only HPC2N has been tested.
+
+**Please cite** when using the archive or this log:
+- Dror G. Feitelson, Dan Tsafrir and David Krakov, "Experience with using the Parallel Workloads Archive". *Journal of Parallel and Distributed Computing* 74(10), pp. 2967-2982, October 2014. [Archive](https://www.cs.huji.ac.il/labs/parallel/workload/)
+- The HPC2N workload log was graciously provided by Ake Sandgren (HPC2N, Umeå University); Michael Jack is credited with getting it to the archive. [Log page](https://www.cs.huji.ac.il/labs/parallel/workload/l_hpc2n/index.html)
+
 ## Setup
 ``pip install -r requirements.txt`` (time zone data, needed on Windows; matplotlib for figures; scipy for the best-possible bound; pytest for tests)
 
 ## Tests
 ``python -m pytest``
 
-The tests in `tests/` cover the policies (cleanest window, deadlines, reserved cores, never using more cores than exist), the job generator (fixed output for a fixed seed, slack ranges), the forecasts (none looks at the future; the profile is exact for a repeating day), hour-by-hour scheduling (urgent arrivals displace planned jobs; with plentiful cores it matches Carbon-Min), time zones and daylight saving, and whole simulation runs.
+The tests in `tests/` cover the policies (cleanest window, deadlines, reserved cores, never using more cores than exist), the job generator (fixed output for a fixed seed, slack ranges), the forecasts (none looks at the future; the profile is exact for a repeating day), hour-by-hour scheduling (urgent arrivals displace planned jobs; with plentiful cores it matches Carbon-Min), pause and resume (cleanest hours, resume overhead, urgent jobs never pause), the bounds, moving costs (they lower the saving; prohibitive costs keep jobs home), the learned forecast (no look-ahead; learns a weekly pattern), trace loading (SWF parsing, weekday and hour mapping, rounding, slack rules) and jobs that use several cores, time zones and daylight saving, and whole simulation runs.
 
 ## Evaluation for the report
 ``python evaluate.py``
@@ -90,13 +176,24 @@ This runs every experiment over the four zones for the full year with 5 seeds (a
 | `pitfalls` | naive evaluation (UTC arrivals, perfect forecast, slack ending at midnight, missed jobs dropped), fixed one step at a time | `fig_pitfalls.png` |
 | `reserve` | 0 to 10 reserved cores: savings against missed deadlines | `fig_reserve.png` |
 | `slack` | the same slack for every job, 0 h to a week, with 1000 cores (perfect and persistence forecasts) | `fig_slack.png` |
-| `forecast` | perfect, noisy (10/20/30% error), profile and persistence forecasts | `fig_forecast.png` |
+| `forecast` | perfect, noisy (10/20/30% error), profile, learned and persistence forecasts | `fig_forecast.png` |
 | `load` | 50 to 175 jobs per day, Carbon-Min and Hourly | `fig_load.png` |
-| `improve` | profile forecast and hour-by-hour scheduling, alone and together (Hourly reserves no cores) | `fig_improve.png` |
-| `accuracy` | no simulation: forecast error by hours ahead, persistence vs profile | `fig_forecast_accuracy.png` |
-| `bound` | the best possible schedule (linear program, future known; about 2 min per solve) | added to `fig_improve.png` |
-| `spatial` | moving flexible jobs between regions: Europe (DE, FR, GB) and all four | `fig_spatial.png` |
+| `improve` | profile and learned forecasts, hour-by-hour scheduling and pause and resume, alone and together (Hourly and Pausable reserve no cores) | `fig_improve.png` |
+| `accuracy` | no simulation: forecast error by hours ahead, persistence vs profile vs learned | `fig_forecast_accuracy.png` |
+| `history` | how many past days the profile forecast averages (1 to 14): forecast error and the Hourly policy's savings | `fig_history.png` |
+| `bound` | the best possible schedule, with and without pausing (linear program, future known; a few minutes per solve) | added to `fig_improve.png` |
+| `spatial` | moving flexible jobs between regions, with realistic transfer costs: Europe (DE, FR, GB), all four, Europe with Norway and Poland, and Poland with Norway | `fig_spatial.png` |
+| `movecost` | moving jobs in Europe with free, realistic and heavy transfer costs | `fig_movecost.png` |
+| `spatial_improve` | moving jobs in Europe with the profile, learned and perfect forecasts, with and without pause and resume | `fig_spatial_improve.png` |
+| `spatial_history` | moving jobs in Europe, profile forecast averaging 1 to 14 days | `fig_spatial_history.png` |
+| `trace` | real jobs (HPC2N log, 360 cores): the policies and forecasts of `improve`, and slack = the real queue wait | `fig_trace.png` |
+| `trace_bound` | the best possible schedule for the real jobs, with and without pausing | added to `fig_trace.png` |
+| `trace_spatial` | moving the real jobs between Germany, France and Great Britain (each replays a different week of the log), with and without pausing | `fig_trace_spatial.png` |
+| `stats` | no simulation: paired significance tests between configurations, from the saved runs (`significance.py`; also `python significance.py [folder]`) | `stats_tests.csv` |
+| `summary` | figures only: the whole story per zone, savings against misses, 2023 vs 2024 | `fig_headline.png`, `fig_tradeoff.png`, `fig_holdout.png` |
 | `timeline` | figure only: two days in California, when each policy runs jobs | `fig_timeline.png` |
+
+**Significance.** Configurations are compared on paired runs: the same seed (or, for the trace, quarter) and zone give both the same jobs and carbon, so only the policy or setting differs. For each comparison, `stats` reports the mean difference in percentage points with a 95% confidence interval and a two-sided paired t-test, per zone (5 pairs) and pooled over zones (20 pairs), with p-values Holm-adjusted for the number of comparisons. Pooling treats zones as independent, which they are not quite (same jobs, different carbon), so pooled p-values are indicative.
 
 `fig_daily_profile.png` shows the average daily carbon curve in each zone. Savings are against FIFO on the same jobs; error bars and `_sd` columns are the standard deviation over seeds.
 
@@ -119,11 +216,12 @@ Options:
 - `--days N`: consecutive days to score (default 1)
 - `--warmup N`: unscored days simulated first (default 1)
 - `--tz ZONE`: time zone of job arrivals, e.g. `Europe/Berlin`
-- `--forecast persistence|profile|perfect|noisy`: what the policies see (default `persistence`; `profile` is more accurate, see above); `--forecast-error 0.1` sets the relative error for `noisy`
-- `--policies P ...`: policies to compare with FIFO (default `Threshold Carbon-Min Hourly`)
+- `--forecast persistence|profile|learned|perfect|noisy`: what the policies see (default `persistence`; `profile` and `learned` are more accurate, see above); `--forecast-error 0.1` sets the relative error for `noisy`
+- `--policies P ...`: policies to compare with FIFO (default `Threshold Carbon-Min Hourly Pausable`)
+- `--trace SWF`, `--trace-slack stretch|wait`, `--trace-stretch X`: real jobs from a Parallel Workloads Archive log (see "Real job traces"); `NUM_JOBS` and `--slack` are then ignored
 - `--slack tight|realistic|HOURS`: how long jobs may wait before they must start (default `tight`, see below), or the same number of hours for every job
 - `--cores N`: parallel cores available each hour; each job uses one core (default 1)
-- `--reserve R`: cores that Threshold and Carbon-Min keep free in every hour for urgent jobs (default 0); a flexible job uses them only if it would otherwise miss its deadline. FIFO and Hourly ignore this.
+- `--reserve R`: cores that Threshold and Carbon-Min keep free in every hour for urgent jobs (default 0); a flexible job uses them only if it would otherwise miss its deadline. FIFO, Hourly and Pausable ignore this.
 - `--urgent-slack U`: jobs with at most U hours of slack count as urgent (default 1)
 - `--seed N`: random seed (default 42); each day's jobs depend only on the seed and the day's position
 - `--threshold X`: Threshold policy cutoff in gCO2/kWh
