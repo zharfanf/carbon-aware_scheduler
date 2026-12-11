@@ -1,0 +1,21 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd
+improve,DE,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,5,3.328,0.073,5.724,0.048,7.022,0.064
+improve,DE,"Carbon-Min, profile",1,Carbon-Min,Carbon-Min,5,4.246,0.068,5.745,0.1,7.438,0.058
+improve,DE,"Hourly, yesterday",2,Hourly,Hourly,5,2.753,0.124,2.625,0.083,8.164,0.078
+improve,DE,"Hourly, profile",3,Hourly,Hourly,5,4.348,0.082,2.992,0.202,8.549,0.051
+improve,DE,"Hourly, perfect",4,Hourly,Hourly,5,7.247,0.085,2.702,0.102,8.072,0.029
+improve,FR,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,5,2.345,0.116,3.844,0.126,6.598,0.04
+improve,FR,"Carbon-Min, profile",1,Carbon-Min,Carbon-Min,5,3.323,0.088,4.403,0.101,7.422,0.061
+improve,FR,"Hourly, yesterday",2,Hourly,Hourly,5,2.255,0.094,1.718,0.139,7.957,0.034
+improve,FR,"Hourly, profile",3,Hourly,Hourly,5,3.826,0.101,2.2,0.17,8.518,0.041
+improve,FR,"Hourly, perfect",4,Hourly,Hourly,5,7.586,0.124,1.591,0.104,7.749,0.049
+improve,GB,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,5,4.554,0.149,4.117,0.129,6.772,0.05
+improve,GB,"Carbon-Min, profile",1,Carbon-Min,Carbon-Min,5,6.119,0.131,4.003,0.079,7.25,0.055
+improve,GB,"Hourly, yesterday",2,Hourly,Hourly,5,4.167,0.122,1.929,0.191,7.893,0.064
+improve,GB,"Hourly, profile",3,Hourly,Hourly,5,6.81,0.104,2.25,0.093,8.21,0.055
+improve,GB,"Hourly, perfect",4,Hourly,Hourly,5,10.87,0.162,1.986,0.081,7.681,0.018
+improve,CA,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,5,6.837,0.055,7.124,0.098,7.447,0.016
+improve,CA,"Carbon-Min, profile",1,Carbon-Min,Carbon-Min,5,6.933,0.063,7.328,0.122,7.629,0.035
+improve,CA,"Hourly, yesterday",2,Hourly,Hourly,5,7.298,0.064,3.406,0.102,9.004,0.037
+improve,CA,"Hourly, profile",3,Hourly,Hourly,5,7.423,0.07,3.715,0.116,9.001,0.032
+improve,CA,"Hourly, perfect",4,Hourly,Hourly,5,7.734,0.064,3.442,0.149,8.989,0.041

@@ -81,10 +81,14 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=None, slack="tight",
     kept and deadlines may fall after midnight, for continuous simulation.
     By default, diurnal jobs are clipped and Poisson jobs are not.
 
-    `slack` picks a profile from SLACK_PROFILES. Only slack differs between
-    profiles: the same seed gives the same types, runtimes and arrivals.
+    `slack` picks a profile from SLACK_PROFILES, or is a whole number of
+    hours given to every job. Only slack differs between these choices: the
+    same seed gives the same types, runtimes and arrivals.
     """
-    if slack not in SLACK_PROFILES:
+    if isinstance(slack, int) and not isinstance(slack, bool):
+        if slack < 0:
+            raise ValueError("slack must be >= 0")
+    elif slack not in SLACK_PROFILES:
         raise ValueError(f"unknown slack profile {slack!r}")
     if arrival_model not in ("diurnal", "poisson"):
         raise ValueError(f"unknown arrival model {arrival_model!r}")
@@ -107,7 +111,9 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=None, slack="tight",
 
         runtime = rng.choice(spec["runtime"])
         job_slack = rng.choice(spec["slack"])
-        if profile != "tight":
+        if isinstance(profile, int):
+            job_slack = profile
+        elif profile != "tight":
             job_slack = slack_rng.choice(SLACK_PROFILES[profile][wtype])
         arrival = spec["arrival"](rng)
         if arrival_model == "poisson":

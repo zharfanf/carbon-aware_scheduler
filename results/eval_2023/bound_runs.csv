@@ -1,0 +1,21 @@
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct
+bound,DE,Best possible,5,Optimal,0,Optimal,9.1344,0.0028,5.5586,4853016.81,36200,0.0
+bound,DE,Best possible,5,Optimal,1,Optimal,9.3487,0.0028,5.5686,4837650.27,36200,0.0
+bound,DE,Best possible,5,Optimal,2,Optimal,9.2418,0.0,5.5161,4836320.06,36200,0.0
+bound,DE,Best possible,5,Optimal,3,Optimal,9.2621,0.0,5.54,4842480.28,36200,0.0
+bound,DE,Best possible,5,Optimal,4,Optimal,9.0796,0.0,5.6025,4852589.85,36200,0.0
+bound,FR,Best possible,5,Optimal,0,Optimal,9.1364,0.0028,5.3707,646067.88,36200,0.0
+bound,FR,Best possible,5,Optimal,1,Optimal,9.3921,0.0028,5.51,642822.48,36200,0.0
+bound,FR,Best possible,5,Optimal,2,Optimal,9.2644,0.0,5.433,644348.96,36200,0.0
+bound,FR,Best possible,5,Optimal,3,Optimal,9.28,0.0,5.5299,645534.73,36200,0.0
+bound,FR,Best possible,5,Optimal,4,Optimal,9.1429,0.0,5.383,646443.25,36200,0.0
+bound,GB,Best possible,5,Optimal,0,Optimal,13.3022,0.0028,5.4682,1891158.03,36200,0.0
+bound,GB,Best possible,5,Optimal,1,Optimal,13.4319,0.0028,5.4716,1887412.61,36200,0.0
+bound,GB,Best possible,5,Optimal,2,Optimal,13.2619,0.0,5.4142,1888407.12,36200,0.0
+bound,GB,Best possible,5,Optimal,3,Optimal,13.3984,0.0,5.4623,1890556.61,36200,0.0
+bound,GB,Best possible,5,Optimal,4,Optimal,13.0616,0.0,5.3169,1894613.02,36200,0.0
+bound,CA,Best possible,5,Optimal,0,Optimal,9.6747,0.0028,5.7122,3219769.26,36200,0.0
+bound,CA,Best possible,5,Optimal,1,Optimal,9.6388,0.0028,5.7483,3221978.42,36200,0.0
+bound,CA,Best possible,5,Optimal,2,Optimal,9.6309,0.0,5.6957,3215863.53,36200,0.0
+bound,CA,Best possible,5,Optimal,3,Optimal,9.78,0.0,5.6583,3221599.98,36200,0.0
+bound,CA,Best possible,5,Optimal,4,Optimal,9.618,0.0,5.7203,3222330.89,36200,0.0

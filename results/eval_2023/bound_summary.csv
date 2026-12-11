@@ -1,0 +1,5 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd
+bound,DE,Best possible,5,Optimal,Optimal,5,9.213,0.107,0.001,0.002,5.557,0.032
+bound,FR,Best possible,5,Optimal,Optimal,5,9.243,0.107,0.001,0.002,5.445,0.072
+bound,GB,Best possible,5,Optimal,Optimal,5,13.291,0.146,0.001,0.002,5.427,0.066
+bound,CA,Best possible,5,Optimal,Optimal,5,9.668,0.066,0.001,0.002,5.707,0.033
