@@ -315,6 +315,7 @@ class Config:
     policies: tuple = tuple(POLICIES)  # which to run; FIFO is always run
     misses: str = "late"             # "drop": missed jobs never run (0 g)
     midnight_cutoff: bool = False    # deadlines cut at the end of the day
+    arrival_model: str = "diurnal"   # synthetic jobs only
 
     def check(self):
         """Raise ValueError if the settings are invalid."""
@@ -412,7 +413,8 @@ def make_jobs(cfg, tz, t0):
         day = cfg.day + timedelta(days=d)
         day_end = hours_between(t0, local_midnight(day + timedelta(days=1), tz))
         for j in generate_jobs(cfg.num_jobs, seed=f"{cfg.seed}:{d}",
-                               clip=False, slack=cfg.slack):
+                               clip=False, slack=cfg.slack,
+                               arrival_model=cfg.arrival_model):
             local = datetime(day.year, day.month, day.day, j["arrival"], tzinfo=tz)
             arrival = hours_between(t0, local.astimezone(timezone.utc))
             deadline = arrival + j["runtime"] + j["slack"]
@@ -743,6 +745,9 @@ def parse_args(argv=None):
                         "DataAnalytics, 12-24 h for Multimedia, 24-48 h for "
                         "ML), or the same number of hours for every job")
     p.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
+    p.add_argument("--arrival-model", choices=("diurnal", "poisson"), default="diurnal",
+                   help="class-specific arrivals or uniform hourly arrivals "
+                        "from a Poisson process conditioned on the daily count")
     p.add_argument("--cores", type=int, default=1,
                    help="parallel cores available each hour (default 1)")
     p.add_argument("--reserve", type=int, default=0,
@@ -809,7 +814,7 @@ def parse_args(argv=None):
         policies=tuple(args.policies), trace=args.trace,
         trace_slack=args.trace_slack, trace_stretch=args.trace_stretch,
         misses="drop" if args.drop_misses else "late",
-        midnight_cutoff=args.midnight_cutoff,
+        midnight_cutoff=args.midnight_cutoff, arrival_model=args.arrival_model,
     )
     try:
         cfg.check()
@@ -848,6 +853,7 @@ def main():
         print(f"Jobs:      from {cfg.trace} ({rule})")
     else:
         print(f"Jobs:      {cfg.num_jobs} per day (seed {cfg.seed}, {slack_desc})")
+        print(f"Arrivals:  {cfg.arrival_model}")
     print(f"Cores:     {cfg.cores}" + (
         f", {cfg.reserve} kept free by Threshold and Carbon-Min for jobs "
         f"with slack <= {cfg.urgent_slack} h" if cfg.reserve else ""))

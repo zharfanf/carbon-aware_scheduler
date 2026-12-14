@@ -439,6 +439,34 @@ How a log is replayed (`traces.py`):
 
 Other logs in the archive use the same format and should load the same way; only HPC2N has been tested.
 
+### Regional hardware sensitivity
+
+```sh
+python heterogeneity.py --days 7 --seeds 42 43 44 --out /tmp/heterogeneity.csv
+```
+
+The experiment compares local FIFO, earliest-finish routing, and carbon-aware
+routing in Germany and France. Both routing policies use the same hourly
+planner, transfer delay, and guest capacity reserve. Earliest-finish picks the
+placement that completes soonest and prefers home on a tie. Carbon-aware
+routing uses forecast compute and transfer emissions to rank placements.
+
+The three scenarios use reference hardware in both regions, faster hardware in
+Germany, and faster hardware in France. The last two swap the same machines.
+Workloads, deadlines, grid data, and hardware assignments are shared by all
+policies within each scenario. The CSV reports modeled emissions, savings
+against that scenario's local FIFO, and deadline misses overall and by job
+origin. Compare absolute emissions across hardware scenarios because each has
+its own FIFO emissions.
+
+The fast profile defaults to half the runtime and 1.5 times active power.
+Change these assumptions with `--fast-runtime` and `--fast-power`, and vary
+capacity with `--fast-cores`. Each job keeps its core demand and original
+deadline. Scaled runtimes are rounded up to whole hours, which can hide speedups
+for short jobs. These profiles are sensitivity assumptions. To replay HPC2N,
+pass `--trace data/traces/HPC2N-2002-2.2-cln.swf.gz`. Both regions must be able
+to fit their home trace jobs in all three scenarios.
+
 ### 7.4 Running the evaluation
 ``python evaluate.py``
 
@@ -507,12 +535,20 @@ Options:
 - `--urgent-slack U`: jobs with at most U hours of slack count as urgent (default 1).
 - `--min-gain X`: the start-now rule for Hourly and Pausable. A job that could start now waits only if a later window is forecast to be at least X cleaner, e.g. `0.05` (default 0).
 - `--seed N`: random seed (default 42). Each day's jobs depend only on the seed and the day's position.
+- `--arrival-model diurnal|poisson`: class-specific arrivals (default) or a homogeneous Poisson process conditioned on the daily job count.
 - `--threshold X`: Threshold cutoff in gCO2/kWh.
 - `--threshold-pct P`: Threshold cutoff as the P-th percentile of the forecast for the next 24 h (default 30 with real data).
 - `--drop-misses`, `--midnight-cutoff`: bring back the naive behaviour, for comparison only. Missed jobs never run and count as 0 g, and slack ends at local midnight.
 - `--out PATH`: per-job results CSV (default `results.csv`). Times are hours since local midnight of the first scored day.
 
 The `tight` slack profile (the original values) gives Web 0-1 h, IoT 1 h, DataAnalytics 0-2 h, Multimedia 4 h and ML 4 h. The `realistic` profile is the table in section 3.1.
+
+To compare arrival models with the same job count, seed, capacity, and carbon trace:
+
+```sh
+python simulator.py 100 --cores 16 --carbon data/em_DE_2024_hourly.csv --day 2024-06-01 --out diurnal.csv
+python simulator.py 100 --cores 16 --carbon data/em_DE_2024_hourly.csv --day 2024-06-01 --arrival-model poisson --out poisson.csv
+```
 
 ### 7.6 Interactive demo
 ``streamlit run app.py``

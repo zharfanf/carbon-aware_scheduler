@@ -72,12 +72,14 @@ DEFAULT_MIX = {
 HORIZON = 24
 
 
-def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=True, slack="tight"):
+def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=None, slack="tight",
+                  *, arrival_model="diurnal"):
     """Generate `n` jobs for one day. Arrivals are hours of the day (0-23).
 
     With clip=True (the original behaviour), jobs are squeezed so that they
     finish and are due by hour 24. With clip=False, runtime and slack are
     kept and deadlines may fall after midnight, for continuous simulation.
+    By default, diurnal jobs are clipped and Poisson jobs are not.
 
     `slack` picks a profile from SLACK_PROFILES, or is a whole number of
     hours given to every job. Only slack differs between these choices: the
@@ -88,10 +90,15 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=True, slack="tight"):
             raise ValueError("slack must be >= 0")
     elif slack not in SLACK_PROFILES:
         raise ValueError(f"unknown slack profile {slack!r}")
+    if arrival_model not in ("diurnal", "poisson"):
+        raise ValueError(f"unknown arrival model {arrival_model!r}")
+    if clip is None:
+        clip = arrival_model == "diurnal"
     profile = slack
     rng = random.Random(seed)
     # A separate stream, so other profiles leave the main draws unchanged.
     slack_rng = random.Random(f"{seed}:slack")
+    arrival_rng = random.Random(f"arrivals:{seed}")
     mix = mix or DEFAULT_MIX
 
     names   = list(mix)
@@ -109,6 +116,10 @@ def generate_jobs(n=10, seed=42, mix=None, power=0.2, clip=True, slack="tight"):
         elif profile != "tight":
             job_slack = slack_rng.choice(SLACK_PROFILES[profile][wtype])
         arrival = spec["arrival"](rng)
+        if arrival_model == "poisson":
+            # Conditional on the daily count, arrivals are uniform. Keep the
+            # diurnal draw above so types and runtimes match across models.
+            arrival = arrival_rng.randrange(HORIZON)
 
         # Keep the job inside the 24-hour trace.
         if clip and arrival + runtime > HORIZON:
