@@ -2,8 +2,10 @@
 % Benchmark provenance and run settings: ../results/paper_6963f37/README.md
 \documentclass[conference]{IEEEtran}
 \usepackage{amsmath}
+\usepackage{booktabs}
 \usepackage{cite}
 \usepackage{graphicx}
+\usepackage{placeins}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
@@ -63,7 +65,7 @@ Fig.~\ref{fig:daily-profile} shows how hourly carbon intensity varies within
 and across the four main regions. Differences across local hours motivate
 temporal shifting, while differences across grids motivate spatial shifting.
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
   \centering
   \includegraphics[width=\textwidth]{fig_daily_profile.pdf}
   \caption{Average grid carbon intensity by local hour in 2024. The solid
@@ -72,15 +74,18 @@ temporal shifting, while differences across grids motivate spatial shifting.
   \label{fig:daily-profile}
 \end{figure*}
 
-We study three questions. First, how do emissions savings and execution delay
-change as jobs are given more deadline slack, and how much of the savings can
-a scheduler realize with a forecast? Second, what
-deadline and emissions tradeoffs arise when flexible jobs can move? Third,
-how sensitive are routing decisions to the placement of faster hardware?
-We evaluate temporal and spatial policies on both controlled synthetic
-workloads and an HPC trace. To evaluate hardware placement, we compare a
-carbon-aware policy with a carbon-blind earliest-finish policy under the
-same regional hardware, transfer costs, and workloads.
+\textbf{Hypothesis.} For jobs with deadline slack, forecast-driven spatial
+and temporal shifting can lower modeled operating emissions relative to
+local FIFO, with the size of the gain and its deadline cost depending on
+transfer overhead and the placement of faster hardware.
+
+Our goal is to quantify the emissions saved and the delay and deadline
+misses incurred by each scheduling policy. We vary slack and forecast
+quality to study when waiting pays, then use the same synthetic workloads
+and an HPC trace to compare time-only and joint shifting. In the hardware
+experiment, we swap two profiles across regions and compare carbon-aware
+routing with carbon-blind earliest-finish routing. Both policies use the
+same regional hardware, transfer costs, and workloads within each scenario.
 
 \section{Related Work}
 Wiesner \emph{et al.} study how delay tolerance and grid variation determine
@@ -89,9 +94,9 @@ the potential for temporal shifting~\cite{wiesner2021}. Radovanovi\'{c}
 data-center capacity for flexible workloads~\cite{radovanovic2022}.
 Sukprasert \emph{et al.} characterize opportunities and limitations for
 temporal and spatial shifting across cloud regions and workload
-characteristics~\cite{sukprasert2024}. Our evaluation uses the same broad
-shifting mechanisms and focuses on their interaction with queue capacity,
-transfer costs, and a controlled swap of heterogeneous hardware.
+characteristics~\cite{sukprasert2024}. We use these established shifting
+mechanisms to study how shared queue capacity and transfer costs shape the
+tradeoff between emissions and missed deadlines.
 
 Carbon awareness has also been incorporated into workload orchestration.
 James and Schien implement a Kubernetes scheduler that uses regional carbon
@@ -99,8 +104,10 @@ intensity to place workloads~\cite{james2019}. Xu \emph{et al.} combine
 resource allocation and temporal flexibility for machine-learning
 clusters~\cite{xu2025green}. Schweisgut \emph{et al.} study deadline-constrained
 workflows with interdependent tasks under a fixed mapping~\cite{schweisgut2025}.
-Our simulator models independently arriving jobs and evaluates placement
-across regions alongside execution timing.
+Our evaluation focuses on independently arriving jobs and compares online
+routing policies under the same capacity and transfer constraints. Swapping
+the same hardware profiles across grids holds the fleet fixed and tests
+whether the placement of faster resources changes the tradeoff.
 
 \section{System Model and Policies}
 \subsection{Jobs, capacity, and emissions}
@@ -109,7 +116,7 @@ generator or trace loader supplies the job description. The scheduling policy
 combines that description with the forecast and available compute capacity to
 decide whether to start, defer, or route the job (Fig.~\ref{fig:system}).
 
-\begin{figure}[t]
+\begin{figure}[!t]
   \centering
   \begin{tikzpicture}[
       input/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
@@ -187,9 +194,12 @@ emissions.
 We compare persistence, a recent daily profile, and a learned carbon
 forecast. Persistence uses the latest observed value for the matching hour
 of day. The profile uses seven days of hour-of-day history with a correction
-for the latest anomaly, and the learned forecast refits a linear model
-regularly on recent history. Policies use forecasts to schedule and observed
-carbon intensity to score execution. An offline, perfect-information
+for the latest anomaly. The learned forecast fits one ridge regression per
+lead time, using the profile, yesterday's value, recent anomalies, and
+weekend indicators. Each model is refitted weekly using up to 56 days of
+observed training targets. The forecast falls back to the profile before
+enough history is available to fit a model. Policies use forecasts to schedule
+and observed carbon intensity to score execution. An offline, perfect-information
 linear-programming relaxation provides an emissions reference under its
 lateness constraints.
 
@@ -217,15 +227,46 @@ Headline trace results average four replay periods.
 We report total modeled CO$_2$, percentage saved relative to local FIFO
 under the same configuration, and the percentage of jobs completing after
 their deadline. We report mean arrival-to-start delay in the slack experiment.
-Late jobs still run and contribute emissions. The regional
+The Germany latency experiment also measures arrival-to-completion time to
+capture queueing and pauses. Late jobs still run and contribute emissions.
+The regional
 hardware experiment uses Germany and France, five synthetic seeds, and
 72,600 jobs per seed. It compares two reference profiles with two scenarios
 that place the same faster profile in either Germany or France. All profiles
 have 16 cores. The fast profile assumes half the reference runtime and 1.5
 times the reference power. We compare absolute emissions across hardware
 scenarios because each one has a different local FIFO reference.
+The paired ablations compare each change with its corresponding baseline
+using the same job arrivals and carbon data. Forecast-driven policies see
+only the information available at scheduling time, with perfect foresight
+reported separately as a reference.
 
 \section{Results}
+\subsection{Forecast accuracy before scheduling}
+We evaluate each method on the actual grid intensity observed after its
+forecast was issued. Fig.~\ref{fig:forecast-accuracy} reports mean absolute
+error (MAE) by lead time, normalized by each region's mean 2024 carbon
+intensity. At six hours ahead, for example, the normalized error in Germany
+is 21.7\% for persistence, 12.7\% for the profile, and 12.5\% for the
+learned forecast. The learned forecast does not consistently beat the
+profile at 24 hours. In Great Britain their respective errors are 30.9\%
+and 30.4\%.
+
+We use the rolling learned forecasts as inputs to the following Hourly and
+Pausable scheduling experiments and retain persistence and profile
+baselines. Forecast MAE measures prediction quality. The subsequent
+scheduling experiments measure whether the forecasts help choose cleaner
+execution windows while meeting deadlines.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_forecast_accuracy.pdf}
+  \caption{Rolling forecast accuracy on future carbon observations in
+  2024. The learned forecast is refitted using observations available
+  before each refit. Lower normalized MAE is better.}
+  \label{fig:forecast-accuracy}
+\end{figure*}
+
 \subsection{Deadline slack and execution delay}
 To isolate the effect of flexibility, we give all synthetic jobs the same
 slack and use 1,000 cores to reduce capacity contention. We sweep slack
@@ -254,7 +295,7 @@ retains the direction of the improvement, with the combined policy saving
 4.7--7.8\% across the four regions. Fig.~\ref{fig:holdout} compares
 emissions savings by scheduling configuration across both years.
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
   \centering
   \includegraphics[width=\textwidth]{fig_improve.pdf}
   \caption{Single-region synthetic results for forecast and scheduling
@@ -262,7 +303,7 @@ emissions savings by scheduling configuration across both years.
   \label{fig:temporal}
 \end{figure*}
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
   \centering
   \includegraphics[width=\textwidth]{fig_holdout.pdf}
   \caption{Emissions saved relative to FIFO across the 2023 holdout and
@@ -270,14 +311,62 @@ emissions savings by scheduling configuration across both years.
   \label{fig:holdout}
 \end{figure*}
 
-\begin{figure*}[t]
+Fig.~\ref{fig:latency-cdf} compares the full distribution of completion
+latency for the same synthetic jobs in Germany. Latency here is the
+elapsed time from arrival to completion, including queueing and any
+pauses. The CDF includes late jobs and shows how delaying flexible
+work affects the tail of completion times. Median latency is two hours for
+all three policies. The 90th percentile rises from three hours under FIFO
+to 29 hours under Hourly and 30 hours under Pausable.
+
+\begin{figure}[!t]
   \centering
-  \includegraphics[width=\textwidth]{fig_spatial.pdf}
-  \caption{Synthetic workload results with realistic transfer costs for
-  temporal, spatial, and combined shifting. Error bars show standard
-  deviations across five seeds.}
-  \label{fig:spatial}
-\end{figure*}
+  \includegraphics[width=\columnwidth]{fig_latency_cdf.pdf}
+  \caption{Empirical CDF of arrival-to-completion latency in the Germany
+  2024 synthetic benchmark, pooled across five seeds. Hourly and Pausable
+  use the learned forecast. Each policy completes 181,500 jobs across the
+  five runs.}
+  \label{fig:latency-cdf}
+\end{figure}
+
+\subsection{Ablation study}
+We use paired 2024 simulations to measure the effect of changing one
+component at a time. Each pair uses the same workload seed and grid trace.
+The temporal comparisons pool five seeds across four regions. The spatial
+comparison uses five seeds for Germany, France, and Great Britain.
+Table~\ref{tab:ablation} reports the mean difference and a 95\% paired
+confidence interval for each metric. The pooled intervals are indicative
+because regions evaluated with the same seed share synthetic workloads.
+
+\begin{table*}[t]
+  \centering
+  \caption{Paired ablations in the 2024 synthetic workload. Changes are
+  measured from the first configuration to the second. The first two
+  metrics are in percentage points and start delay is in hours. Brackets
+  show 95\% confidence intervals.}
+  \label{tab:ablation}
+  \footnotesize
+  \begin{tabular}{lrrr}
+    \toprule
+    Configuration change & CO$_2$ savings & Deadline misses & Mean start delay \\
+    \midrule
+    Persistence to profile forecast (Carbon-Min)
+      & $+0.89\ [0.58, 1.21]$ & $-0.04\ [-0.16, 0.08]$ & $+0.55\ [0.42, 0.68]$ \\
+    Profile to learned forecast (Hourly)
+      & $+0.69\ [0.47, 0.90]$ & $-0.22\ [-0.29, -0.16]$ & $-0.88\ [-1.22, -0.54]$ \\
+    Enable pausing (learned forecast)
+      & $-0.01\ [-0.07, 0.05]$ & $-1.23\ [-1.47, -0.99]$ & $-0.36\ [-0.44, -0.28]$ \\
+    Enable spatial routing (profile forecast)
+      & $+31.80\ [31.65, 31.96]$ & $+0.55\ [0.44, 0.66]$ & $+1.48\ [1.45, 1.50]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+The learned forecast improves all three metrics relative to the profile
+forecast under Hourly. Pausing primarily helps deadline satisfaction.
+Allowing spatial routing produces the largest gain in emissions savings
+and also increases deadline misses and waiting time. These differences
+apply to the stated baseline for each comparison.
 
 \subsection{Spatial scheduling and HPC replay}
 Across Germany, France, and Great Britain, combined shifting with reference
@@ -288,6 +377,15 @@ to three hours and input sizes increase fivefold, combined savings drop to
 27.1\% and missed deadlines rise to 4.6\%. Fig.~\ref{fig:spatial} shows
 results across region groups.
 
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_spatial.pdf}
+  \caption{Synthetic workload results with realistic transfer costs for
+  temporal, spatial, and combined shifting. Error bars show standard
+  deviations across five seeds.}
+  \label{fig:spatial}
+\end{figure*}
+
 For the same three regions with HPC2N replay, time shifting saves 4.8\% with
 8.4\% missed deadlines. Combined shifting saves 48.0\% with 11.8\%
 misses. Adding pause and resume raises savings to 51.5\% and lowers the
@@ -295,25 +393,33 @@ miss rate to 10.0\%. Fig.~\ref{fig:trace-spatial} shows both metrics for
 each mode. The trace shows that large modeled spatial savings can coexist
 with greater deadline pressure than time shifting alone.
 
-\begin{figure}[t]
+\begin{figure*}[!t]
   \centering
-  \includegraphics[width=\columnwidth]{fig_trace_spatial.pdf}
-  \caption{Temporal and joint spatial--temporal scheduling on the 2024
-  HPC2N replay in Germany, France, and Great Britain. Error bars show
-  standard deviations across four replay periods.}
-  \label{fig:trace-spatial}
-\end{figure}
-
-\subsection{Hardware placement}
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.92\textwidth]{fig_heterogeneity.pdf}
-  \caption{Hardware sensitivity in Germany and France from January~2 through
-  December~29, 2024. Bars show the mean across five synthetic seeds. Error
-  bars show one standard deviation.}
-  \label{fig:hardware}
+  \begin{minipage}[t]{0.48\textwidth}
+    \vspace{0pt}
+    \centering
+    \parbox[c][0.78\linewidth][c]{\linewidth}{\centering
+      \includegraphics[width=\linewidth,height=0.78\linewidth,keepaspectratio]{fig_trace_spatial.pdf}}
+    \caption{Temporal and joint spatial--temporal scheduling on the 2024
+    HPC2N replay in Germany, France, and Great Britain. Error bars show
+    standard deviations across four replay periods.}
+    \label{fig:trace-spatial}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \vspace{0pt}
+    \centering
+    \parbox[c][0.78\linewidth][c]{\linewidth}{\centering
+      \includegraphics[width=\linewidth,height=0.78\linewidth,keepaspectratio]{fig_heterogeneity.pdf}}
+    \caption{Hardware sensitivity in Germany and France from January~2 through
+    December~29, 2024. Bars show the mean across five synthetic seeds. Error
+    bars show one standard deviation. Fast DE and Fast FR identify which
+    region has the faster hardware.}
+    \label{fig:hardware}
+  \end{minipage}
 \end{figure*}
 
+\subsection{Hardware placement}
 Under carbon-aware routing, uniform hardware yields 3,096.8~kg of modeled
 CO$_2$ per seed and a 2.21\% miss rate. Placing the faster profile in Germany
 yields 3,140.1~kg and 1.39\% misses. Swapping that profile to France lowers
@@ -324,7 +430,24 @@ routing policies with local FIFO. The difference between the swapped
 placements shows that hardware placement matters even when aggregate
 capacity and the set of hardware profiles are fixed.
 
-\section{Limitations and Future Work}
+\section{Discussion and Limitations}
+The results support the hypothesis for the evaluated workloads. More slack
+created substantial savings under perfect foresight, while persistence
+gained nothing from extending slack beyond 24 hours in the controlled
+sweep. On the synthetic workloads, hourly replanning and pausing made
+temporal shifting viable for most deadlines, but the Germany CDF shows
+that carbon-aware scheduling can still lengthen the completion-time tail.
+
+Spatial routing produced the largest emissions gain and a clear service
+cost. On the HPC2N replay, enabling spatial routing with pausing enabled
+in both configurations increased savings from 5.9\% to 51.5\% and
+deadline misses from 5.9\% to 10.0\%. Heavier transfers reduced
+the synthetic spatial savings and raised missed deadlines. In the hardware
+swap, putting the faster profile in France improved both outcomes for
+carbon-aware routing, while earliest-finish routing still missed fewer
+deadlines. These results support choosing the routing policy according to
+the workload's deadline tolerance and the cost of moving it.
+
 The simulator estimates operating emissions from average grid intensity and
 assumed active power. Marginal emissions and measured hardware power could
 change the results. The hardware multipliers apply across all jobs and
@@ -339,14 +462,11 @@ emissions. A live deployment could also measure checkpoint and transfer
 energy directly.
 
 \section{Conclusion}
-Forecast-based scheduling can reduce modeled emissions while preserving
-most deadlines in the evaluated synthetic workloads. Spatial shifting
-produces larger savings and can increase deadline misses under HPC replay.
-The hardware experiment shows that the geographic placement of compute
-capacity changes both outcomes, even when policies have access to the same
-fleet and workload. Evaluations should report emissions alongside deadline
-performance and state the transfer and hardware assumptions behind each
-comparison.
+The most effective placement in our experiments depends on when and where
+jobs can run, how much capacity is available there, and the cost of sending
+their inputs. Measuring completion delays and deadline misses alongside
+emissions makes it possible to judge whether the savings are worth the
+service cost for a given workload.
 
 % Confirm the attribution and add funding acknowledgments before submission.
 \section*{Acknowledgment}
@@ -354,6 +474,7 @@ The HPC2N workload log was provided by Ake Sandgren, HPC2N, Ume\aa{}
 University. Michael Jack contributed the log to the Parallel Workloads
 Archive.
 
+\FloatBarrier
 \bibliographystyle{IEEEtran}
 \IfFileExists{references.bib}
   {\bibliography{references}}
