@@ -2,3 +2,5 @@ tzdata
 matplotlib   # figures in evaluate.py
 scipy        # best-possible bound in optimal.py (HiGHS solver)
 pytest       # tests
+streamlit    # interactive demo (app.py)
+plotly       # charts in the demo

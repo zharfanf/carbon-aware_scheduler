@@ -8,7 +8,8 @@ on a metric (CO2 saved, deadlines missed). Runs are paired: the same seed
 same jobs and carbon, so only the policy or setting differs. For each
 comparison this reports, per zone and pooled over zones:
 
-  diff       mean of A - B over the pairs (percentage points)
+  diff       mean of A - B over the pairs (percentage points; hours for
+             the average delay)
   ci95       95% confidence interval of that mean (t distribution)
   p          two-sided paired t-test
   p_holm     p adjusted with Holm's method over all comparisons of the same
@@ -80,8 +81,19 @@ COMPARISONS = [
      ("trace_bound", "Best possible", "Optimal")),
     ("trace: moving, region and time vs time only",
      ("trace_spatial", "learned", "both"), ("trace_spatial", "learned", "home")),
+    ("start now unless 5% cleaner vs always wait (Hourly)",
+     ("startnow", "Hourly, 5%", "Hourly"), ("startnow", "Hourly, 0%", "Hourly")),
+    ("start now unless 10% cleaner vs always wait (Hourly)",
+     ("startnow", "Hourly, 10%", "Hourly"), ("startnow", "Hourly, 0%", "Hourly")),
+    ("start now unless 10% cleaner vs always wait (Pausable)",
+     ("startnow", "Pausable, 10%", "Pausable"), ("startnow", "Pausable, 0%", "Pausable")),
+    ("weather vs learned forecast (Hourly)",
+     ("weather", "Hourly, weather", "Hourly"), ("weather", "Hourly, learned", "Hourly")),
+    ("weather vs learned forecast (Pausable)",
+     ("weather", "Pausable, weather", "Pausable"),
+     ("weather", "Pausable, learned", "Pausable")),
 ]
-METRICS = ("saving_pct", "miss_pct")
+METRICS = ("saving_pct", "miss_pct", "avg_delay_h")
 
 
 def t_ppf(q, df):
@@ -165,6 +177,8 @@ def run_tests(folder, comparisons=COMPARISONS, metrics=METRICS):
             continue
         zones = list(dict.fromkeys(z for z, _ in pairs))
         for metric in metrics:
+            if any(metric not in r for r in (ra[pairs[0]], rb[pairs[0]])):
+                continue                    # older run files lack this metric
             diffs = {z: [float(ra[k][metric]) - float(rb[k][metric])
                          for k in pairs if k[0] == z] for z in zones}
             scopes = [(z, d) for z, d in diffs.items()]
@@ -200,12 +214,17 @@ def _stars(p):
 def print_tests(rows):
     print("\nstats: paired differences A - B (percentage points), 95% CI, "
           "Holm-adjusted p\n  (* p<0.05, ** p<0.01, *** p<0.001; saving: "
-          "+ is better for A; missed: - is better for A)")
-    for metric, label in (("saving_pct", "CO2 saved"), ("miss_pct", "missed")):
+          "+ is better for A; missed and delay (h): - is better for A)")
+    for metric, label in (("saving_pct", "CO2 saved"), ("miss_pct", "missed"),
+                          ("avg_delay_h", "average delay (h)")):
+        if not any(r["metric"] == metric for r in rows):
+            continue
         print(f"\n  {label}")
         print(f"  {'comparison':50s} {'pooled':>26s}   per zone")
         for name in dict.fromkeys(r["comparison"] for r in rows):
             got = [r for r in rows if r["comparison"] == name and r["metric"] == metric]
+            if not got:
+                continue
             pooled = [r for r in got if r["scope"] == "pooled"]
             zones = [r for r in got if r["scope"] != "pooled"]
             main = pooled[0] if pooled else zones[0]

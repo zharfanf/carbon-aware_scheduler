@@ -1,5 +1,9 @@
-experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd
-bound,DE,Best possible,5,Optimal,Optimal,5,9.213,0.107,0.001,0.002,5.557,0.032
-bound,FR,Best possible,5,Optimal,Optimal,5,9.243,0.107,0.001,0.002,5.445,0.072
-bound,GB,Best possible,5,Optimal,Optimal,5,13.291,0.146,0.001,0.002,5.427,0.066
-bound,CA,Best possible,5,Optimal,Optimal,5,9.668,0.066,0.001,0.002,5.707,0.033
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+bound,DE,Best possible,9,Optimal,Optimal,5,9.213,0.107,0.001,0.002,5.557,0.033,0.0,0.0,0.0,0.0,0.0,0.0
+bound,DE,"Best possible, pausing",10,Optimal,Optimal,5,9.293,0.103,0.001,0.002,4.728,0.045,0.0,0.0,0.0,0.0,0.0,0.0
+bound,FR,Best possible,9,Optimal,Optimal,5,9.243,0.107,0.001,0.002,5.442,0.078,0.0,0.0,0.0,0.0,0.0,0.0
+bound,FR,"Best possible, pausing",10,Optimal,Optimal,5,9.394,0.105,0.001,0.002,4.514,0.08,0.0,0.0,0.0,0.0,0.0,0.0
+bound,GB,Best possible,9,Optimal,Optimal,5,13.292,0.146,0.001,0.002,5.427,0.069,0.0,0.0,0.0,0.0,0.0,0.0
+bound,GB,"Best possible, pausing",10,Optimal,Optimal,5,13.43,0.146,0.001,0.002,4.629,0.078,0.0,0.0,0.0,0.0,0.0,0.0
+bound,CA,Best possible,9,Optimal,Optimal,5,9.668,0.066,0.001,0.002,5.706,0.037,0.0,0.0,0.0,0.0,0.0,0.0
+bound,CA,"Best possible, pausing",10,Optimal,Optimal,5,9.759,0.062,0.001,0.002,4.489,0.068,0.0,0.0,0.0,0.0,0.0,0.0

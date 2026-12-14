@@ -1,0 +1,29 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+trace,DE,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,4,2.507,1.511,9.897,2.962,3.335,0.965,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Hourly, profile",1,Hourly,Hourly,4,4.306,1.612,9.035,3.109,3.547,1.073,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Hourly, learned",2,Hourly,Hourly,4,4.643,1.469,8.524,3.334,3.421,1.054,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Pausable, learned",3,Pausable,Pausable,4,5.616,2.545,6.063,2.525,2.096,0.605,0.0,0.0,0.0,0.0,16.997,4.409
+trace,DE,"Hourly, perfect",4,Hourly,Hourly,4,6.535,1.103,9.026,2.727,3.532,0.959,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Pausable, perfect",5,Pausable,Pausable,4,7.799,2.336,5.736,2.508,2.051,0.624,0.0,0.0,0.0,0.0,16.732,4.568
+trace,DE,"Pausable, learned, slack = real wait",6,Pausable,Pausable,4,5.705,2.725,6.42,3.465,2.382,0.456,0.0,0.0,0.0,0.0,9.914,2.397
+trace,FR,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,4,1.769,0.528,8.82,1.908,2.963,0.701,0.0,0.0,0.0,0.0,0.0,0.0
+trace,FR,"Hourly, profile",1,Hourly,Hourly,4,2.867,0.582,8.578,2.279,3.212,0.856,0.0,0.0,0.0,0.0,0.0,0.0
+trace,FR,"Hourly, learned",2,Hourly,Hourly,4,3.007,0.701,7.776,2.332,3.106,0.975,0.0,0.0,0.0,0.0,0.0,0.0
+trace,FR,"Pausable, learned",3,Pausable,Pausable,4,3.627,1.028,5.173,2.049,2.123,0.767,0.0,0.0,0.0,0.0,17.26,2.861
+trace,FR,"Hourly, perfect",4,Hourly,Hourly,4,5.53,1.101,8.063,1.982,3.454,1.149,0.0,0.0,0.0,0.0,0.0,0.0
+trace,FR,"Pausable, perfect",5,Pausable,Pausable,4,6.473,1.07,4.783,1.59,2.124,0.754,0.0,0.0,0.0,0.0,17.399,3.278
+trace,FR,"Pausable, learned, slack = real wait",6,Pausable,Pausable,4,3.642,1.605,6.21,3.533,2.146,0.659,0.0,0.0,0.0,0.0,9.265,1.469
+trace,GB,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,4,2.676,1.235,8.678,2.805,3.117,0.834,0.0,0.0,0.0,0.0,0.0,0.0
+trace,GB,"Hourly, profile",1,Hourly,Hourly,4,5.32,1.272,7.912,3.031,3.342,1.055,0.0,0.0,0.0,0.0,0.0,0.0
+trace,GB,"Hourly, learned",2,Hourly,Hourly,4,5.656,1.138,7.998,2.836,3.284,1.004,0.0,0.0,0.0,0.0,0.0,0.0
+trace,GB,"Pausable, learned",3,Pausable,Pausable,4,7.193,2.262,5.386,2.503,2.053,0.692,0.0,0.0,0.0,0.0,20.058,4.894
+trace,GB,"Hourly, perfect",4,Hourly,Hourly,4,8.689,1.149,7.809,2.715,3.488,1.046,0.0,0.0,0.0,0.0,0.0,0.0
+trace,GB,"Pausable, perfect",5,Pausable,Pausable,4,10.387,2.02,5.546,2.51,2.122,0.643,0.0,0.0,0.0,0.0,20.015,4.006
+trace,GB,"Pausable, learned, slack = real wait",6,Pausable,Pausable,4,7.075,1.137,5.915,3.452,2.196,0.543,0.0,0.0,0.0,0.0,11.335,2.676
+trace,CA,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,4,6.628,1.22,10.959,2.656,3.571,0.943,0.0,0.0,0.0,0.0,0.0,0.0
+trace,CA,"Hourly, profile",1,Hourly,Hourly,4,6.996,1.384,9.147,3.14,3.604,1.129,0.0,0.0,0.0,0.0,0.0,0.0
+trace,CA,"Hourly, learned",2,Hourly,Hourly,4,7.096,1.519,8.827,3.209,3.535,1.089,0.0,0.0,0.0,0.0,0.0,0.0
+trace,CA,"Pausable, learned",3,Pausable,Pausable,4,10.789,2.004,5.632,2.469,1.751,0.594,0.0,0.0,0.0,0.0,18.237,2.557
+trace,CA,"Hourly, perfect",4,Hourly,Hourly,4,7.643,1.335,8.945,2.995,3.568,1.125,0.0,0.0,0.0,0.0,0.0,0.0
+trace,CA,"Pausable, perfect",5,Pausable,Pausable,4,11.256,2.002,5.784,2.567,1.796,0.634,0.0,0.0,0.0,0.0,18.19,2.748
+trace,CA,"Pausable, learned, slack = real wait",6,Pausable,Pausable,4,10.946,2.392,6.178,3.344,2.208,0.627,0.0,0.0,0.0,0.0,10.589,1.218

@@ -9,8 +9,9 @@ home region; flexible jobs may run anywhere, depending on the mode:
 
   home   time shifting only: the Hourly policy in each region on its own
   space  no waiting for cleaner hours: start now, in the region whose
-         forecast is cleanest among those with a free core now; if none
-         has one, wait at home as FIFO would
+         forecast is cleanest among those with a free core now, but move
+         only to a region cleaner than home; otherwise wait at home for
+         a free core, as FIFO would
   both   any region and any start time: Hourly over all regions' cores
   earliest  same planner as both, choosing the earliest finish without carbon
 
@@ -152,6 +153,8 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
     fallback = waiting if variants is not None else late
     end = max([j["deadline"] for j in on_time] +
               [t + left(j, committed.get(j["id"], (j["region"],))[0]) for j in fallback])
+    if mode == "space" and variants is not None:
+        end = max([end] + [t + cost.delay + left(j, j["region"]) for j in waiting])
     end = min(end, len(timelines[0]))
     plans = [tl[t:end] for tl in timelines]
     cums, here, carbs = [], [], []
@@ -190,14 +193,18 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
         best = None
         if mode == "space" and flexible and not moved:
             # Start as soon as possible in the cleanest region with a core
-            # free then (now at home, after the transfer elsewhere) ...
+            # free then, moving only if it is cleaner than home, including transfer.
             for r, s in options(j):
                 away = r != home
                 job = variants[r][j["id"]] if variants is not None else j
                 rt = job["runtime"]
                 latest = j["deadline"] - t - rt
                 if s <= latest and free(r, s, rt, guest_reserve if away else 0, w):
-                    key = (emissions(job, r, s), s)
+                    e = emissions(job, r, s)
+                    home_job = variants[home][j["id"]] if variants is not None else j
+                    if away and e >= emissions(home_job, home, s):
+                        continue
+                    key = (e, s)
                     if best is None or key < best[0]:
                         best = (key, r, list(range(s, s + rt)))
             # ... or wait at home for the first free core, as FIFO.

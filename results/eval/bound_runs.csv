@@ -1,21 +1,41 @@
-experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct
-bound,DE,Best possible,5,Optimal,0,Optimal,10.0572,0.0028,5.3603,4368819.32,36300,0.0
-bound,DE,Best possible,5,Optimal,1,Optimal,10.1574,0.0028,5.509,4364579.61,36300,0.0
-bound,DE,Best possible,5,Optimal,2,Optimal,10.1782,0.0,5.4412,4358247.83,36300,0.0
-bound,DE,Best possible,5,Optimal,3,Optimal,10.2326,0.0,5.3833,4363377.82,36300,0.0
-bound,DE,Best possible,5,Optimal,4,Optimal,10.0307,0.0,5.3212,4375523.26,36300,0.0
-bound,FR,Best possible,5,Optimal,0,Optimal,9.6644,0.0028,5.2754,440554.27,36300,0.0
-bound,FR,Best possible,5,Optimal,1,Optimal,9.8983,0.0028,5.4222,439413.07,36300,0.0
-bound,FR,Best possible,5,Optimal,2,Optimal,9.7428,0.0,5.3472,440079.9,36300,0.0
-bound,FR,Best possible,5,Optimal,3,Optimal,9.7035,0.0,5.3509,441040.18,36300,0.0
-bound,FR,Best possible,5,Optimal,4,Optimal,9.712,0.0,5.2844,440684.25,36300,0.0
-bound,GB,Best possible,5,Optimal,0,Optimal,15.3897,0.0028,5.4489,1561600.37,36300,0.0
-bound,GB,Best possible,5,Optimal,1,Optimal,15.7249,0.0028,5.5387,1553960.12,36300,0.0
-bound,GB,Best possible,5,Optimal,2,Optimal,15.5792,0.0,5.5228,1557234.49,36300,0.0
-bound,GB,Best possible,5,Optimal,3,Optimal,15.5466,0.0,5.4441,1559974.67,36300,0.0
-bound,GB,Best possible,5,Optimal,4,Optimal,15.695,0.0,5.5267,1561568.5,36300,0.0
-bound,CA,Best possible,5,Optimal,0,Optimal,14.6181,0.0028,5.4355,2528842.63,36300,0.0
-bound,CA,Best possible,5,Optimal,1,Optimal,14.5925,0.0028,5.7183,2530588.21,36300,0.0
-bound,CA,Best possible,5,Optimal,2,Optimal,14.542,0.0,5.5154,2525525.02,36300,0.0
-bound,CA,Best possible,5,Optimal,3,Optimal,14.6937,0.0,5.5974,2531558.79,36300,0.0
-bound,CA,Best possible,5,Optimal,4,Optimal,14.6134,0.0,5.6502,2532210.28,36300,0.0
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct,transfer_pct,paused_pct
+bound,DE,Best possible,9,Optimal,0,Optimal,10.0572,0.0028,5.3603,4368819.32,36300,0.0,0.0,0.0
+bound,DE,Best possible,9,Optimal,1,Optimal,10.1574,0.0028,5.509,4364579.61,36300,0.0,0.0,0.0
+bound,DE,Best possible,9,Optimal,2,Optimal,10.1782,0.0,5.4412,4358247.83,36300,0.0,0.0,0.0
+bound,DE,Best possible,9,Optimal,3,Optimal,10.2326,0.0,5.3833,4363377.82,36300,0.0,0.0,0.0
+bound,DE,Best possible,9,Optimal,4,Optimal,10.0307,0.0,5.3212,4375523.26,36300,0.0,0.0,0.0
+bound,DE,"Best possible, pausing",10,Optimal,0,Optimal,10.1603,0.0028,4.5402,4363810.0,36300,0.0,0.0,0.0
+bound,DE,"Best possible, pausing",10,Optimal,1,Optimal,10.2504,0.0028,4.6763,4360061.8,36300,0.0,0.0,0.0
+bound,DE,"Best possible, pausing",10,Optimal,2,Optimal,10.2722,0.0,4.6146,4353687.6,36300,0.0,0.0,0.0
+bound,DE,"Best possible, pausing",10,Optimal,3,Optimal,10.3287,0.0,4.5541,4358708.6,36300,0.0,0.0,0.0
+bound,DE,"Best possible, pausing",10,Optimal,4,Optimal,10.1228,0.0,4.4605,4371045.0,36300,0.0,0.0,0.0
+bound,FR,Best possible,9,Optimal,0,Optimal,9.6644,0.0028,5.2754,440554.27,36300,0.0,0.0,0.0
+bound,FR,Best possible,9,Optimal,1,Optimal,9.8983,0.0028,5.4222,439413.07,36300,0.0,0.0,0.0
+bound,FR,Best possible,9,Optimal,2,Optimal,9.7428,0.0,5.3472,440079.9,36300,0.0,0.0,0.0
+bound,FR,Best possible,9,Optimal,3,Optimal,9.7035,0.0,5.3509,441040.18,36300,0.0,0.0,0.0
+bound,FR,Best possible,9,Optimal,4,Optimal,9.712,0.0,5.2844,440684.25,36300,0.0,0.0,0.0
+bound,FR,"Best possible, pausing",10,Optimal,0,Optimal,9.7662,0.0028,4.3634,440058.2,36300,0.0,0.0,0.0
+bound,FR,"Best possible, pausing",10,Optimal,1,Optimal,10.0005,0.0028,4.5001,438914.6,36300,0.0,0.0,0.0
+bound,FR,"Best possible, pausing",10,Optimal,2,Optimal,9.8344,0.0,4.4487,439633.6,36300,0.0,0.0,0.0
+bound,FR,"Best possible, pausing",10,Optimal,3,Optimal,9.7997,0.0,4.4248,440570.4,36300,0.0,0.0,0.0
+bound,FR,"Best possible, pausing",10,Optimal,4,Optimal,9.805,0.0,4.4214,440230.6,36300,0.0,0.0,0.0
+bound,GB,Best possible,9,Optimal,0,Optimal,15.3897,0.0028,5.4489,1561600.37,36300,0.0,0.0,0.0
+bound,GB,Best possible,9,Optimal,1,Optimal,15.7249,0.0028,5.5387,1553960.12,36300,0.0,0.0,0.0
+bound,GB,Best possible,9,Optimal,2,Optimal,15.5792,0.0,5.5228,1557234.49,36300,0.0,0.0,0.0
+bound,GB,Best possible,9,Optimal,3,Optimal,15.5466,0.0,5.4441,1559974.67,36300,0.0,0.0,0.0
+bound,GB,Best possible,9,Optimal,4,Optimal,15.695,0.0,5.5267,1561568.5,36300,0.0,0.0,0.0
+bound,GB,"Best possible, pausing",10,Optimal,0,Optimal,15.5447,0.0028,4.6686,1558739.3,36300,0.0,0.0,0.0
+bound,GB,"Best possible, pausing",10,Optimal,1,Optimal,15.8715,0.0028,4.741,1551257.4,36300,0.0,0.0,0.0
+bound,GB,"Best possible, pausing",10,Optimal,2,Optimal,15.7266,0.0,4.7451,1554515.8,36300,0.0,0.0,0.0
+bound,GB,"Best possible, pausing",10,Optimal,3,Optimal,15.6881,0.0,4.6842,1557361.5,36300,0.0,0.0,0.0
+bound,GB,"Best possible, pausing",10,Optimal,4,Optimal,15.8295,0.0,4.7764,1559077.4,36300,0.0,0.0,0.0
+bound,CA,Best possible,9,Optimal,0,Optimal,14.6181,0.0028,5.4355,2528842.63,36300,0.0,0.0,0.0
+bound,CA,Best possible,9,Optimal,1,Optimal,14.5925,0.0028,5.7183,2530588.21,36300,0.0,0.0,0.0
+bound,CA,Best possible,9,Optimal,2,Optimal,14.542,0.0,5.5154,2525525.02,36300,0.0,0.0,0.0
+bound,CA,Best possible,9,Optimal,3,Optimal,14.6937,0.0,5.5974,2531558.79,36300,0.0,0.0,0.0
+bound,CA,Best possible,9,Optimal,4,Optimal,14.6134,0.0,5.6502,2532210.28,36300,0.0,0.0,0.0
+bound,CA,"Best possible, pausing",10,Optimal,0,Optimal,14.7331,0.0028,4.1766,2525438.8,36300,0.0,0.0,0.0
+bound,CA,"Best possible, pausing",10,Optimal,1,Optimal,14.7153,0.0028,4.4249,2526951.2,36300,0.0,0.0,0.0
+bound,CA,"Best possible, pausing",10,Optimal,2,Optimal,14.6507,0.0,4.2992,2522310.2,36300,0.0,0.0,0.0
+bound,CA,"Best possible, pausing",10,Optimal,3,Optimal,14.8154,0.0,4.3821,2527947.2,36300,0.0,0.0,0.0
+bound,CA,"Best possible, pausing",10,Optimal,4,Optimal,14.7449,0.0,4.3609,2528311.6,36300,0.0,0.0,0.0

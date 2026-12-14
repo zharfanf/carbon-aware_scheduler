@@ -9,7 +9,7 @@ pytest.importorskip("scipy")
 
 from optimal import bound_summary, optimal_bound
 from simulator import Config, simulate, summarize
-from spatial import MODES, MOVE_COSTS, MoveCost, run_spatial
+from spatial import MODES, MOVE_COSTS, MoveCost, hourly_multi, multi_setup, run_spatial
 
 
 def job(arrival=0, runtime=1, slack=0, id=0):
@@ -38,6 +38,17 @@ def test_bound_meets_deadlines_before_saving_carbon():
     jobs = [job(slack=0, id=0), job(slack=1, id=1)]
     plan = optimal_bound(jobs, [1, 9, 9], cores=1, hours=3)
     assert plan == {0: [(0, 1.0)], 1: [(1, 1.0)]}
+
+
+@pytest.mark.parametrize("pausable", [False, True])
+def test_bound_stays_feasible_when_jobs_queue_past_the_late_window(pausable):
+    # 20 one-hour jobs all arrive at hour 0 on one core: the last can only
+    # start at hour 19, far past latest start + late_hours. FIFO's start
+    # widens its window, so the LP still has a solution.
+    jobs = [job(slack=1, id=i) for i in range(20)]
+    plan = optimal_bound(jobs, [1.0] * 30, cores=1, hours=30, late_hours=2,
+                         pausable=pausable, urgent_slack=0)
+    assert set(plan) == set(range(20))
 
 
 SMALL = dict(num_jobs=40, days=3, cores=6, slack="realistic", forecast="perfect")
@@ -112,6 +123,26 @@ def test_space_mode_does_not_wait_for_clean_hours():
 
 
 @needs_data
+def test_space_mode_never_moves_a_job_to_a_dirtier_region():
+    # France (region 0) is busy and much cleaner than Germany: its jobs wait
+    # at home rather than move to Germany just to start sooner.
+    cfgs = [Config(carbon=FR, num_jobs=80, day=date(2024, 3, 4), days=3, cores=6,
+                   slack="realistic", forecast="perfect"),
+            Config(carbon=DE, num_jobs=10, day=date(2024, 3, 4), days=3, cores=40,
+                   slack="realistic", forecast="perfect")]
+    setups = multi_setup(cfgs)
+    for r, s in enumerate(setups):
+        for j in s.jobs:
+            j["region"] = r
+            j["id"] = r * 10_000_000 + j["id"]
+    ran = hourly_multi(setups, 6, "space", cost=MOVE_COSTS["free"], guest_reserve=0)
+    french = [j["id"] for j in setups[0].jobs]
+    assert all(ran[i][0] == 0 for i in french)
+    # German jobs do move to France when it has room.
+    assert any(ran[j["id"]][0] == 0 for j in setups[1].jobs)
+
+
+@needs_data
 def test_moving_costs_reduce_the_saving_and_are_reported():
     free = run_spatial(regions(), modes=("both",), cost=MOVE_COSTS["free"])
     heavy = run_spatial(regions(), modes=("both",), cost=MOVE_COSTS["heavy"])
@@ -183,6 +214,24 @@ def test_earliest_finish_uses_destination_runtime_without_consulting_carbon():
     carbon_aware = hourly_multi([home, away], 4, "both", guest_reserve=2,
                                 cost=cost, profiles=profiles)
     assert carbon_aware[0] == (0, [24, 25, 26, 27], None)
+
+
+def test_space_compares_emissions_using_each_regions_hardware():
+    from types import SimpleNamespace
+    from simulator import Forecast
+    from spatial import HardwareProfile, _plan_hour
+
+    j = {"id": 0, "region": 0, "arrival": 0, "deadline": 3, "slack": 3,
+         "runtime": 4, "power": 1.0, "cores": 1, "type": "HPC"}
+    profiles = (HardwareProfile(1), HardwareProfile(1, runtime_multiplier=0.5))
+    variants = [{0: profile.job(j)} for profile in profiles]
+    timelines = [[0] * 12, [1] * 12]
+    home = SimpleNamespace(forecast=Forecast([100] * 12, "perfect"))
+    away = SimpleNamespace(forecast=Forecast([150] * 12, "perfect"))
+    args = (0, [j], [home, away], timelines, "space", 1, 0)
+    assert _plan_hour(*args, cost=MoveCost(delay=1), variants=variants) == [(j, 1, 1)]
+    away.forecast = Forecast([250] * 12, "perfect")
+    assert _plan_hour(*args, cost=MoveCost(delay=1), variants=variants) == []
 
 
 @needs_data
