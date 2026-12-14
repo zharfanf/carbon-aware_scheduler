@@ -399,6 +399,7 @@ Per-zone results are in `results/eval/stats_tests.csv` and `results/eval_2023/st
 
 - Use the weather forecast and the start-now rule for real jobs and when moving jobs between regions, and check both on 2023.
 - Give job types different power draws (for example GPU-heavy ML jobs).
+- Model inter-region communication overhead using each job's input size and the bandwidth available on the link. Account for concurrent transfers, then measure how the resulting delays affect emissions savings and missed deadlines.
 - Use marginal carbon intensity where it is available.
 - Run sensitivity sweeps over the assumed parameters (data sizes, resume cost, slack).
 

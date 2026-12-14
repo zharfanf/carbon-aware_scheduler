@@ -1,0 +1,25 @@
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct,transfer_pct,paused_pct
+spatial,Europe,Europe,0,,0,home,3.2155,0.7976,7.411,686177.1,8400,0.0,0.0,0.0
+spatial,Europe,Europe,0,,0,space,26.6297,1.1548,0.466,520176.09,8400,22.0476,3.6475,0.0
+spatial,Europe,Europe,0,,0,both,32.0897,2.2619,9.5105,481466.24,8400,24.8929,4.78,0.0
+spatial,Europe,Europe,0,,1,home,3.2642,1.2143,7.7195,685397.5,8400,0.0,0.0,0.0
+spatial,Europe,Europe,0,,1,space,27.7826,1.3452,0.4821,511678.5,8400,22.8333,3.7593,0.0
+spatial,Europe,Europe,0,,1,both,32.6378,2.3214,9.6458,477277.86,8400,25.5833,4.8193,0.0
+spatial,All four,All four,1,,0,home,4.4617,1.6518,7.8018,983855.5,11200,0.0,0.0,0.0
+spatial,All four,All four,1,,0,space,26.5412,1.2054,0.5429,756480.24,11200,25.3571,4.2346,0.0
+spatial,All four,All four,1,,0,both,29.7442,2.3214,9.7004,723495.74,11200,26.6607,4.8635,0.0
+spatial,All four,All four,1,,1,home,4.7761,1.8661,7.9915,980014.3,11200,0.0,0.0,0.0
+spatial,All four,All four,1,,1,space,27.4839,1.6875,0.5668,746313.12,11200,26.0268,4.3039,0.0
+spatial,All four,All four,1,,1,both,30.3004,2.5893,9.864,717326.53,11200,26.8929,4.7382,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,0,home,2.2242,1.25,7.6639,1503831.1,14000,0.0,0.0,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,0,space,36.1382,1.5,0.5463,982220.62,14000,26.8857,5.137,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,0,both,41.7873,3.3,9.8479,895334.29,14000,28.7071,5.9587,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,1,home,2.2133,1.3786,7.9191,1501070.3,14000,0.0,0.0,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,1,space,37.0538,1.6571,0.56,966253.13,14000,27.3429,5.181,0.0
+spatial,"Europe + NO, PL","Europe + NO, PL",2,,1,both,42.1929,3.1786,9.8696,887364.75,14000,28.9071,5.9102,0.0
+spatial,Poland + Norway,Poland + Norway,3,,0,home,1.3766,1.9286,8.0434,817654.0,5600,0.0,0.0,0.0
+spatial,Poland + Norway,Poland + Norway,3,,0,space,35.3597,0.9286,0.3543,535910.95,5600,17.0714,3.1004,0.0
+spatial,Poland + Norway,Poland + Norway,3,,0,both,42.1354,3.6607,9.6475,479736.48,5600,19.8929,4.9078,0.0
+spatial,Poland + Norway,Poland + Norway,3,,1,home,1.3124,1.625,8.2186,815672.8,5600,0.0,0.0,0.0
+spatial,Poland + Norway,Poland + Norway,3,,1,space,36.9085,1.1429,0.3761,521463.91,5600,17.5536,3.3447,0.0
+spatial,Poland + Norway,Poland + Norway,3,,1,both,43.4842,3.6429,9.5968,467114.43,5600,20.6607,4.9403,0.0

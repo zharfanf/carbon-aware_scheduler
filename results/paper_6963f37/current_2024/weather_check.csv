@@ -1,0 +1,577 @@
+zone,method,hours_ahead,mae_gco2,mae_pct
+DE,learned,1,15.46,4.467
+DE,learned,2,22.659,6.547
+DE,learned,3,29.268,8.456
+DE,learned,4,34.891,10.081
+DE,learned,5,39.53,11.421
+DE,learned,6,43.365,12.529
+DE,learned,7,46.486,13.431
+DE,learned,8,49.026,14.164
+DE,learned,9,51.178,14.786
+DE,learned,10,53.077,15.335
+DE,learned,11,54.754,15.819
+DE,learned,12,56.33,16.275
+DE,learned,13,57.79,16.697
+DE,learned,14,59.161,17.093
+DE,learned,15,60.403,17.451
+DE,learned,16,61.581,17.792
+DE,learned,17,62.717,18.12
+DE,learned,18,63.854,18.448
+DE,learned,19,64.946,18.764
+DE,learned,20,65.978,19.062
+DE,learned,21,66.896,19.327
+DE,learned,22,67.745,19.573
+DE,learned,23,68.548,19.805
+DE,learned,24,69.763,20.156
+DE,learned,25,72.43,20.926
+DE,learned,26,73.803,21.323
+DE,learned,27,75.096,21.696
+DE,learned,28,76.275,22.037
+DE,learned,29,77.364,22.352
+DE,learned,30,78.373,22.643
+DE,learned,31,79.312,22.915
+DE,learned,32,80.131,23.151
+DE,learned,33,80.871,23.365
+DE,learned,34,81.525,23.554
+DE,learned,35,82.092,23.718
+DE,learned,36,82.578,23.858
+DE,learned,37,83.009,23.983
+DE,learned,38,83.378,24.089
+DE,learned,39,83.683,24.177
+DE,learned,40,83.949,24.254
+DE,learned,41,84.168,24.318
+DE,learned,42,84.357,24.372
+DE,learned,43,84.547,24.427
+DE,learned,44,84.712,24.475
+DE,learned,45,84.879,24.523
+DE,learned,46,85.015,24.562
+DE,learned,47,85.138,24.598
+DE,learned,48,85.318,24.65
+DE,weather,1,15.295,4.419
+DE,weather,2,22.419,6.477
+DE,weather,3,28.666,8.282
+DE,weather,4,33.745,9.749
+DE,weather,5,37.682,10.887
+DE,weather,6,40.678,11.753
+DE,weather,7,42.892,12.392
+DE,weather,8,44.486,12.853
+DE,weather,9,45.718,13.209
+DE,weather,10,46.718,13.498
+DE,weather,11,47.543,13.736
+DE,weather,12,48.153,13.912
+DE,weather,13,48.612,14.045
+DE,weather,14,48.965,14.147
+DE,weather,15,49.248,14.228
+DE,weather,16,49.455,14.288
+DE,weather,17,49.684,14.355
+DE,weather,18,49.947,14.431
+DE,weather,19,50.217,14.509
+DE,weather,20,50.485,14.586
+DE,weather,21,50.73,14.657
+DE,weather,22,50.974,14.727
+DE,weather,23,51.218,14.798
+DE,weather,24,51.54,14.891
+DE,weather,25,52.061,15.041
+DE,weather,26,52.565,15.187
+DE,weather,27,53.063,15.331
+DE,weather,28,53.507,15.459
+DE,weather,29,53.888,15.569
+DE,weather,30,54.212,15.663
+DE,weather,31,54.455,15.733
+DE,weather,32,54.636,15.785
+DE,weather,33,54.757,15.82
+DE,weather,34,54.826,15.84
+DE,weather,35,54.886,15.858
+DE,weather,36,54.948,15.875
+DE,weather,37,55.027,15.898
+DE,weather,38,55.085,15.915
+DE,weather,39,55.143,15.932
+DE,weather,40,55.184,15.944
+DE,weather,41,55.216,15.953
+DE,weather,42,55.232,15.957
+DE,weather,43,55.26,15.966
+DE,weather,44,55.281,15.972
+DE,weather,45,55.287,15.974
+DE,weather,46,55.294,15.975
+DE,weather,47,55.307,15.979
+DE,weather,48,55.329,15.986
+DE,"weather, latest run",1,15.343,4.433
+DE,"weather, latest run",2,22.415,6.476
+DE,"weather, latest run",3,28.536,8.245
+DE,"weather, latest run",4,33.41,9.653
+DE,"weather, latest run",5,37.184,10.743
+DE,"weather, latest run",6,39.99,11.554
+DE,"weather, latest run",7,42.03,12.143
+DE,"weather, latest run",8,43.508,12.57
+DE,"weather, latest run",9,44.621,12.892
+DE,"weather, latest run",10,45.513,13.149
+DE,"weather, latest run",11,46.249,13.362
+DE,"weather, latest run",12,46.788,13.518
+DE,"weather, latest run",13,47.199,13.637
+DE,"weather, latest run",14,47.506,13.725
+DE,"weather, latest run",15,47.767,13.801
+DE,"weather, latest run",16,48.008,13.87
+DE,"weather, latest run",17,48.252,13.941
+DE,"weather, latest run",18,48.506,14.014
+DE,"weather, latest run",19,48.751,14.085
+DE,"weather, latest run",20,48.997,14.156
+DE,"weather, latest run",21,49.213,14.218
+DE,"weather, latest run",22,49.446,14.286
+DE,"weather, latest run",23,49.662,14.348
+DE,"weather, latest run",24,49.99,14.443
+DE,"weather, latest run",25,52.101,15.053
+DE,"weather, latest run",26,52.631,15.206
+DE,"weather, latest run",27,53.153,15.357
+DE,"weather, latest run",28,53.648,15.5
+DE,"weather, latest run",29,54.128,15.638
+DE,"weather, latest run",30,54.554,15.762
+DE,"weather, latest run",31,54.873,15.854
+DE,"weather, latest run",32,55.114,15.923
+DE,"weather, latest run",33,55.264,15.967
+DE,"weather, latest run",34,55.363,15.995
+DE,"weather, latest run",35,55.431,16.015
+DE,"weather, latest run",36,55.486,16.031
+DE,"weather, latest run",37,55.54,16.047
+DE,"weather, latest run",38,55.588,16.06
+DE,"weather, latest run",39,55.632,16.073
+DE,"weather, latest run",40,55.672,16.085
+DE,"weather, latest run",41,55.704,16.094
+DE,"weather, latest run",42,55.736,16.103
+DE,"weather, latest run",43,55.786,16.117
+DE,"weather, latest run",44,55.835,16.132
+DE,"weather, latest run",45,55.875,16.143
+DE,"weather, latest run",46,55.901,16.151
+DE,"weather, latest run",47,55.917,16.155
+DE,"weather, latest run",48,55.92,16.156
+FR,learned,1,2.105,6.404
+FR,learned,2,3.12,9.491
+FR,learned,3,3.814,11.603
+FR,learned,4,4.282,13.027
+FR,learned,5,4.589,13.962
+FR,learned,6,4.791,14.576
+FR,learned,7,4.92,14.969
+FR,learned,8,5.007,15.232
+FR,learned,9,5.06,15.393
+FR,learned,10,5.103,15.525
+FR,learned,11,5.148,15.662
+FR,learned,12,5.22,15.88
+FR,learned,13,5.325,16.201
+FR,learned,14,5.446,16.57
+FR,learned,15,5.557,16.907
+FR,learned,16,5.648,17.184
+FR,learned,17,5.717,17.393
+FR,learned,18,5.77,17.553
+FR,learned,19,5.815,17.692
+FR,learned,20,5.852,17.803
+FR,learned,21,5.889,17.918
+FR,learned,22,5.924,18.024
+FR,learned,23,5.959,18.129
+FR,learned,24,5.997,18.245
+FR,learned,25,6.2,18.861
+FR,learned,26,6.368,19.374
+FR,learned,27,6.512,19.81
+FR,learned,28,6.609,20.108
+FR,learned,29,6.682,20.329
+FR,learned,30,6.74,20.505
+FR,learned,31,6.79,20.659
+FR,learned,32,6.832,20.784
+FR,learned,33,6.866,20.889
+FR,learned,34,6.896,20.98
+FR,learned,35,6.924,21.065
+FR,learned,36,6.957,21.166
+FR,learned,37,7.005,21.31
+FR,learned,38,7.048,21.442
+FR,learned,39,7.082,21.547
+FR,learned,40,7.124,21.672
+FR,learned,41,7.162,21.79
+FR,learned,42,7.2,21.904
+FR,learned,43,7.237,22.018
+FR,learned,44,7.27,22.118
+FR,learned,45,7.305,22.224
+FR,learned,46,7.339,22.328
+FR,learned,47,7.374,22.435
+FR,learned,48,7.401,22.517
+FR,weather,1,2.133,6.489
+FR,weather,2,3.15,9.584
+FR,weather,3,3.838,11.676
+FR,weather,4,4.3,13.083
+FR,weather,5,4.608,14.019
+FR,weather,6,4.818,14.658
+FR,weather,7,4.951,15.062
+FR,weather,8,5.04,15.334
+FR,weather,9,5.092,15.492
+FR,weather,10,5.128,15.6
+FR,weather,11,5.174,15.74
+FR,weather,12,5.248,15.966
+FR,weather,13,5.358,16.3
+FR,weather,14,5.481,16.674
+FR,weather,15,5.587,16.998
+FR,weather,16,5.673,17.259
+FR,weather,17,5.733,17.443
+FR,weather,18,5.775,17.57
+FR,weather,19,5.806,17.663
+FR,weather,20,5.834,17.749
+FR,weather,21,5.862,17.834
+FR,weather,22,5.89,17.918
+FR,weather,23,5.918,18.003
+FR,weather,24,5.944,18.084
+FR,weather,25,6.098,18.551
+FR,weather,26,6.239,18.982
+FR,weather,27,6.357,19.339
+FR,weather,28,6.435,19.578
+FR,weather,29,6.494,19.757
+FR,weather,30,6.54,19.896
+FR,weather,31,6.578,20.014
+FR,weather,32,6.606,20.096
+FR,weather,33,6.622,20.146
+FR,weather,34,6.645,20.215
+FR,weather,35,6.67,20.292
+FR,weather,36,6.702,20.39
+FR,weather,37,6.739,20.501
+FR,weather,38,6.773,20.605
+FR,weather,39,6.806,20.706
+FR,weather,40,6.839,20.806
+FR,weather,41,6.868,20.895
+FR,weather,42,6.897,20.982
+FR,weather,43,6.924,21.066
+FR,weather,44,6.95,21.143
+FR,weather,45,6.977,21.227
+FR,weather,46,7.007,21.317
+FR,weather,47,7.032,21.392
+FR,weather,48,7.05,21.448
+FR,"weather, latest run",1,2.137,6.5
+FR,"weather, latest run",2,3.156,9.601
+FR,"weather, latest run",3,3.843,11.692
+FR,"weather, latest run",4,4.302,13.088
+FR,"weather, latest run",5,4.607,14.016
+FR,"weather, latest run",6,4.815,14.649
+FR,"weather, latest run",7,4.947,15.049
+FR,"weather, latest run",8,5.031,15.305
+FR,"weather, latest run",9,5.075,15.44
+FR,"weather, latest run",10,5.107,15.538
+FR,"weather, latest run",11,5.154,15.679
+FR,"weather, latest run",12,5.226,15.9
+FR,"weather, latest run",13,5.335,16.232
+FR,"weather, latest run",14,5.457,16.603
+FR,"weather, latest run",15,5.566,16.934
+FR,"weather, latest run",16,5.651,17.194
+FR,"weather, latest run",17,5.714,17.383
+FR,"weather, latest run",18,5.759,17.52
+FR,"weather, latest run",19,5.791,17.617
+FR,"weather, latest run",20,5.817,17.696
+FR,"weather, latest run",21,5.846,17.784
+FR,"weather, latest run",22,5.87,17.86
+FR,"weather, latest run",23,5.899,17.946
+FR,"weather, latest run",24,5.929,18.037
+FR,"weather, latest run",25,6.07,18.467
+FR,"weather, latest run",26,6.212,18.9
+FR,"weather, latest run",27,6.329,19.255
+FR,"weather, latest run",28,6.406,19.489
+FR,"weather, latest run",29,6.465,19.668
+FR,"weather, latest run",30,6.511,19.809
+FR,"weather, latest run",31,6.546,19.916
+FR,"weather, latest run",32,6.573,19.997
+FR,"weather, latest run",33,6.595,20.064
+FR,"weather, latest run",34,6.619,20.137
+FR,"weather, latest run",35,6.645,20.215
+FR,"weather, latest run",36,6.671,20.296
+FR,"weather, latest run",37,6.708,20.407
+FR,"weather, latest run",38,6.744,20.518
+FR,"weather, latest run",39,6.779,20.623
+FR,"weather, latest run",40,6.814,20.729
+FR,"weather, latest run",41,6.846,20.827
+FR,"weather, latest run",42,6.879,20.929
+FR,"weather, latest run",43,6.915,21.036
+FR,"weather, latest run",44,6.946,21.131
+FR,"weather, latest run",45,6.975,21.22
+FR,"weather, latest run",46,7.008,21.321
+FR,"weather, latest run",47,7.038,21.413
+FR,"weather, latest run",48,7.064,21.491
+GB,learned,1,8.533,6.882
+GB,learned,2,12.279,9.902
+GB,learned,3,15.57,12.556
+GB,learned,4,18.385,14.827
+GB,learned,5,20.76,16.741
+GB,learned,6,22.741,18.339
+GB,learned,7,24.4,19.677
+GB,learned,8,25.791,20.799
+GB,learned,9,27.073,21.833
+GB,learned,10,28.207,22.747
+GB,learned,11,29.265,23.6
+GB,learned,12,30.272,24.412
+GB,learned,13,31.267,25.215
+GB,learned,14,32.215,25.979
+GB,learned,15,33.067,26.667
+GB,learned,16,33.841,27.291
+GB,learned,17,34.523,27.841
+GB,learned,18,35.099,28.305
+GB,learned,19,35.608,28.715
+GB,learned,20,36.073,29.09
+GB,learned,21,36.492,29.428
+GB,learned,22,36.846,29.714
+GB,learned,23,37.147,29.957
+GB,learned,24,37.549,30.281
+GB,learned,25,37.903,30.566
+GB,learned,26,38.406,30.972
+GB,learned,27,38.875,31.35
+GB,learned,28,39.313,31.704
+GB,learned,29,39.706,32.02
+GB,learned,30,40.059,32.305
+GB,learned,31,40.361,32.549
+GB,learned,32,40.632,32.767
+GB,learned,33,40.872,32.96
+GB,learned,34,41.083,33.131
+GB,learned,35,41.262,33.275
+GB,learned,36,41.432,33.412
+GB,learned,37,41.585,33.535
+GB,learned,38,41.713,33.639
+GB,learned,39,41.839,33.741
+GB,learned,40,41.966,33.843
+GB,learned,41,42.081,33.935
+GB,learned,42,42.179,34.015
+GB,learned,43,42.292,34.105
+GB,learned,44,42.416,34.206
+GB,learned,45,42.541,34.306
+GB,learned,46,42.655,34.398
+GB,learned,47,42.758,34.481
+GB,learned,48,42.874,34.575
+GB,weather,1,8.33,6.718
+GB,weather,2,11.892,9.59
+GB,weather,3,14.873,11.994
+GB,weather,4,17.204,13.874
+GB,weather,5,19.028,15.345
+GB,weather,6,20.437,16.481
+GB,weather,7,21.513,17.349
+GB,weather,8,22.316,17.997
+GB,weather,9,22.95,18.508
+GB,weather,10,23.472,18.928
+GB,weather,11,23.893,19.268
+GB,weather,12,24.253,19.558
+GB,weather,13,24.547,19.796
+GB,weather,14,24.813,20.01
+GB,weather,15,25.034,20.188
+GB,weather,16,25.211,20.331
+GB,weather,17,25.382,20.469
+GB,weather,18,25.548,20.603
+GB,weather,19,25.735,20.754
+GB,weather,20,25.936,20.916
+GB,weather,21,26.119,21.064
+GB,weather,22,26.309,21.216
+GB,weather,23,26.488,21.36
+GB,weather,24,26.681,21.516
+GB,weather,25,27.914,22.511
+GB,weather,26,28.201,22.742
+GB,weather,27,28.479,22.967
+GB,weather,28,28.73,23.168
+GB,weather,29,28.948,23.345
+GB,weather,30,29.127,23.489
+GB,weather,31,29.281,23.613
+GB,weather,32,29.389,23.7
+GB,weather,33,29.47,23.766
+GB,weather,34,29.529,23.813
+GB,weather,35,29.58,23.855
+GB,weather,36,29.622,23.888
+GB,weather,37,29.664,23.922
+GB,weather,38,29.697,23.949
+GB,weather,39,29.721,23.968
+GB,weather,40,29.75,23.992
+GB,weather,41,29.769,24.006
+GB,weather,42,29.785,24.019
+GB,weather,43,29.805,24.035
+GB,weather,44,29.843,24.066
+GB,weather,45,29.896,24.109
+GB,weather,46,29.95,24.152
+GB,weather,47,30.012,24.203
+GB,weather,48,30.091,24.266
+GB,"weather, latest run",1,8.318,6.708
+GB,"weather, latest run",2,11.902,9.598
+GB,"weather, latest run",3,14.886,12.004
+GB,"weather, latest run",4,17.213,13.881
+GB,"weather, latest run",5,19.045,15.359
+GB,"weather, latest run",6,20.454,16.495
+GB,"weather, latest run",7,21.511,17.347
+GB,"weather, latest run",8,22.308,17.99
+GB,"weather, latest run",9,22.945,18.503
+GB,"weather, latest run",10,23.491,18.944
+GB,"weather, latest run",11,23.945,19.31
+GB,"weather, latest run",12,24.319,19.612
+GB,"weather, latest run",13,24.659,19.885
+GB,"weather, latest run",14,24.939,20.112
+GB,"weather, latest run",15,25.168,20.296
+GB,"weather, latest run",16,25.347,20.441
+GB,"weather, latest run",17,25.521,20.581
+GB,"weather, latest run",18,25.672,20.703
+GB,"weather, latest run",19,25.854,20.849
+GB,"weather, latest run",20,26.05,21.008
+GB,"weather, latest run",21,26.23,21.153
+GB,"weather, latest run",22,26.392,21.283
+GB,"weather, latest run",23,26.552,21.413
+GB,"weather, latest run",24,26.761,21.581
+GB,"weather, latest run",25,27.597,22.255
+GB,"weather, latest run",26,27.87,22.475
+GB,"weather, latest run",27,28.144,22.696
+GB,"weather, latest run",28,28.395,22.899
+GB,"weather, latest run",29,28.611,23.072
+GB,"weather, latest run",30,28.795,23.222
+GB,"weather, latest run",31,28.953,23.349
+GB,"weather, latest run",32,29.07,23.443
+GB,"weather, latest run",33,29.154,23.511
+GB,"weather, latest run",34,29.218,23.562
+GB,"weather, latest run",35,29.271,23.605
+GB,"weather, latest run",36,29.318,23.643
+GB,"weather, latest run",37,29.371,23.686
+GB,"weather, latest run",38,29.409,23.716
+GB,"weather, latest run",39,29.43,23.733
+GB,"weather, latest run",40,29.444,23.744
+GB,"weather, latest run",41,29.447,23.747
+GB,"weather, latest run",42,29.457,23.755
+GB,"weather, latest run",43,29.472,23.767
+GB,"weather, latest run",44,29.504,23.793
+GB,"weather, latest run",45,29.546,23.827
+GB,"weather, latest run",46,29.625,23.89
+GB,"weather, latest run",47,29.712,23.961
+GB,"weather, latest run",48,29.813,24.043
+CA,learned,1,6.841,3.028
+CA,learned,2,10.025,4.437
+CA,learned,3,12.539,5.551
+CA,learned,4,14.49,6.414
+CA,learned,5,16.052,7.105
+CA,learned,6,17.268,7.644
+CA,learned,7,18.197,8.055
+CA,learned,8,18.862,8.349
+CA,learned,9,19.315,8.55
+CA,learned,10,19.601,8.677
+CA,learned,11,19.774,8.753
+CA,learned,12,19.916,8.816
+CA,learned,13,20.058,8.879
+CA,learned,14,20.2,8.941
+CA,learned,15,20.304,8.987
+CA,learned,16,20.435,9.046
+CA,learned,17,20.529,9.087
+CA,learned,18,20.662,9.146
+CA,learned,19,20.809,9.211
+CA,learned,20,20.947,9.272
+CA,learned,21,21.084,9.333
+CA,learned,22,21.26,9.411
+CA,learned,23,21.473,9.505
+CA,learned,24,21.739,9.623
+CA,learned,25,23.025,10.192
+CA,learned,26,24.018,10.632
+CA,learned,27,24.884,11.015
+CA,learned,28,25.6,11.332
+CA,learned,29,26.217,11.605
+CA,learned,30,26.699,11.818
+CA,learned,31,27.068,11.982
+CA,learned,32,27.334,12.099
+CA,learned,33,27.527,12.185
+CA,learned,34,27.642,12.236
+CA,learned,35,27.765,12.29
+CA,learned,36,27.849,12.327
+CA,learned,37,27.947,12.371
+CA,learned,38,28.049,12.416
+CA,learned,39,28.155,12.463
+CA,learned,40,28.241,12.501
+CA,learned,41,28.319,12.535
+CA,learned,42,28.415,12.578
+CA,learned,43,28.531,12.629
+CA,learned,44,28.617,12.668
+CA,learned,45,28.702,12.705
+CA,learned,46,28.767,12.734
+CA,learned,47,28.841,12.767
+CA,learned,48,28.913,12.798
+CA,weather,1,6.869,3.041
+CA,weather,2,10.004,4.428
+CA,weather,3,12.415,5.496
+CA,weather,4,14.226,6.297
+CA,weather,5,15.667,6.935
+CA,weather,6,16.751,7.415
+CA,weather,7,17.566,7.776
+CA,weather,8,18.147,8.033
+CA,weather,9,18.521,8.198
+CA,weather,10,18.792,8.318
+CA,weather,11,18.956,8.391
+CA,weather,12,19.062,8.438
+CA,weather,13,19.165,8.483
+CA,weather,14,19.273,8.531
+CA,weather,15,19.366,8.573
+CA,weather,16,19.448,8.609
+CA,weather,17,19.502,8.633
+CA,weather,18,19.558,8.658
+CA,weather,19,19.604,8.678
+CA,weather,20,19.652,8.699
+CA,weather,21,19.696,8.719
+CA,weather,22,19.762,8.748
+CA,weather,23,19.878,8.799
+CA,weather,24,20.051,8.876
+CA,weather,25,21.289,9.424
+CA,weather,26,22.031,9.752
+CA,weather,27,22.68,10.039
+CA,weather,28,23.23,10.283
+CA,weather,29,23.699,10.491
+CA,weather,30,24.094,10.665
+CA,weather,31,24.368,10.786
+CA,weather,32,24.563,10.873
+CA,weather,33,24.701,10.934
+CA,weather,34,24.794,10.975
+CA,weather,35,24.851,11.001
+CA,weather,36,24.889,11.017
+CA,weather,37,24.91,11.027
+CA,weather,38,24.93,11.035
+CA,weather,39,24.95,11.044
+CA,weather,40,24.966,11.051
+CA,weather,41,24.976,11.056
+CA,weather,42,25.004,11.068
+CA,weather,43,25.023,11.077
+CA,weather,44,25.036,11.082
+CA,weather,45,25.054,11.09
+CA,weather,46,25.081,11.102
+CA,weather,47,25.128,11.123
+CA,weather,48,25.211,11.16
+CA,"weather, latest run",1,6.871,3.042
+CA,"weather, latest run",2,10.032,4.441
+CA,"weather, latest run",3,12.459,5.515
+CA,"weather, latest run",4,14.292,6.326
+CA,"weather, latest run",5,15.761,6.977
+CA,"weather, latest run",6,16.859,7.463
+CA,"weather, latest run",7,17.677,7.825
+CA,"weather, latest run",8,18.245,8.076
+CA,"weather, latest run",9,18.62,8.242
+CA,"weather, latest run",10,18.897,8.365
+CA,"weather, latest run",11,19.087,8.449
+CA,"weather, latest run",12,19.218,8.507
+CA,"weather, latest run",13,19.335,8.559
+CA,"weather, latest run",14,19.455,8.612
+CA,"weather, latest run",15,19.546,8.652
+CA,"weather, latest run",16,19.633,8.691
+CA,"weather, latest run",17,19.701,8.721
+CA,"weather, latest run",18,19.771,8.752
+CA,"weather, latest run",19,19.829,8.777
+CA,"weather, latest run",20,19.896,8.807
+CA,"weather, latest run",21,19.958,8.835
+CA,"weather, latest run",22,20.043,8.872
+CA,"weather, latest run",23,20.172,8.929
+CA,"weather, latest run",24,20.338,9.003
+CA,"weather, latest run",25,21.169,9.371
+CA,"weather, latest run",26,21.908,9.698
+CA,"weather, latest run",27,22.554,9.984
+CA,"weather, latest run",28,23.095,10.223
+CA,"weather, latest run",29,23.567,10.432
+CA,"weather, latest run",30,23.966,10.609
+CA,"weather, latest run",31,24.259,10.739
+CA,"weather, latest run",32,24.471,10.832
+CA,"weather, latest run",33,24.61,10.894
+CA,"weather, latest run",34,24.718,10.941
+CA,"weather, latest run",35,24.808,10.981
+CA,"weather, latest run",36,24.861,11.005
+CA,"weather, latest run",37,24.897,11.021
+CA,"weather, latest run",38,24.937,11.038
+CA,"weather, latest run",39,24.972,11.054
+CA,"weather, latest run",40,25.016,11.073
+CA,"weather, latest run",41,25.036,11.083
+CA,"weather, latest run",42,25.067,11.096
+CA,"weather, latest run",43,25.099,11.11
+CA,"weather, latest run",44,25.129,11.124
+CA,"weather, latest run",45,25.164,11.139
+CA,"weather, latest run",46,25.194,11.152
+CA,"weather, latest run",47,25.247,11.176
+CA,"weather, latest run",48,25.318,11.207

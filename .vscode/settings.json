@@ -1,3 +1,28 @@
 {
-    "python.terminal.useEnvFile": true
+    "python.terminal.useEnvFile": true,
+    "latex-workshop.latex.recipe.default": "first",
+    "latex-workshop.latex.recipes": [
+        {
+            "name": "MacTeX latexmk (PDF)",
+            "tools": ["mactex-latexmk"]
+        }
+    ],
+    "latex-workshop.latex.tools": [
+        {
+            "name": "mactex-latexmk",
+            "command": "/Library/TeX/texbin/latexmk",
+            "args": [
+                "-cd",
+                "-pdf",
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "-outdir=%OUTDIR%",
+                "%DOC%"
+            ],
+            "env": {
+                "PATH": "/Library/TeX/texbin:/usr/bin:/bin:/usr/sbin:/sbin"
+            }
+        }
+    ]
 }
