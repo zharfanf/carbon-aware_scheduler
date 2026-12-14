@@ -146,6 +146,46 @@ def test_home_mode_with_pausing_matches_the_pausable_policy_per_region():
 
 
 @needs_data
+def test_regional_power_is_used_for_fifo_and_attributed_to_job_origin():
+    from spatial import HardwareProfile
+
+    cfgs = regions()
+    baseline = run_spatial(cfgs, modes=())["FIFO"]
+    profiles = (HardwareProfile(8, power_multiplier=2), HardwareProfile(8))
+    fifo = run_spatial(cfgs, modes=(), profiles=profiles)["FIFO"]
+    germany, france = fifo["by_origin"]
+    assert germany["emissions"] == pytest.approx(2 * baseline["by_region"][0])
+    assert france["emissions"] == pytest.approx(baseline["by_region"][1])
+    assert fifo["miss_pct"] == baseline["miss_pct"]
+    assert fifo["emissions"] == pytest.approx(germany["emissions"] + france["emissions"])
+
+
+def test_earliest_finish_uses_destination_runtime_without_consulting_carbon():
+    from types import SimpleNamespace
+    from spatial import HardwareProfile, hourly_multi
+    from simulator import Forecast
+
+    job = {"id": 0, "region": 0, "arrival": 24, "deadline": 30, "slack": 2,
+           "runtime": 4, "power": 0.2, "cores": 2, "type": "HPC"}
+    home = SimpleNamespace(jobs=[job], hours=40)
+    away = SimpleNamespace(jobs=[], hours=40)
+    profiles = (HardwareProfile(4), HardwareProfile(4, runtime_multiplier=0.5))
+    cost = MoveCost(delay=1)
+    earliest = hourly_multi([home, away], 4, "earliest", guest_reserve=2,
+                            cost=cost, profiles=profiles)
+    assert earliest[0] == (1, [25, 26], 24)
+    constrained = hourly_multi([home, away], 4, "earliest", guest_reserve=3,
+                               cost=cost, profiles=profiles)
+    assert constrained[0] == (0, [24, 25, 26, 27], None)
+
+    home.forecast = Forecast([100] * 40, "perfect")
+    away.forecast = Forecast([300] * 40, "perfect")
+    carbon_aware = hourly_multi([home, away], 4, "both", guest_reserve=2,
+                                cost=cost, profiles=profiles)
+    assert carbon_aware[0] == (0, [24, 25, 26, 27], None)
+
+
+@needs_data
 def test_moved_pausable_jobs_stay_in_the_region_they_moved_to():
     from spatial import hourly_multi, multi_setup
     setups = multi_setup(regions())

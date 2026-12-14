@@ -167,6 +167,37 @@ Other logs in the archive use the same format and should load the same way; only
 The tests in `tests/` cover the policies (cleanest window, deadlines, reserved cores, never using more cores than exist), the job generator (fixed output for a fixed seed, slack ranges), the forecasts (none looks at the future; the profile is exact for a repeating day), hour-by-hour scheduling (urgent arrivals displace planned jobs; with plentiful cores it matches Carbon-Min), pause and resume (cleanest hours, resume overhead, urgent jobs never pause), the bounds, moving costs (they lower the saving; prohibitive costs keep jobs home), the learned forecast (no look-ahead; learns a weekly pattern), trace loading (SWF parsing, weekday and hour mapping, rounding, slack rules) and jobs that use several cores, time zones and daylight saving, and whole simulation runs.
 
 ## Evaluation for the report
+
+### Regional hardware sensitivity
+
+```sh
+python heterogeneity.py --days 7 --seeds 42 43 44 --out /tmp/heterogeneity.csv
+```
+
+The experiment compares local FIFO, earliest-finish routing, and carbon-aware
+routing in Germany and France. Both routing policies use the same hourly
+planner, transfer delay, and guest capacity reserve. Earliest-finish picks the
+placement that completes soonest and prefers home on a tie. Carbon-aware
+routing uses forecast compute and transfer emissions to rank placements.
+
+The three scenarios use reference hardware in both regions, faster hardware in
+Germany, and faster hardware in France. The last two swap the same machines.
+Workloads, deadlines, grid data, and hardware assignments are shared by all
+policies within each scenario. The CSV reports modeled emissions, savings
+against that scenario's local FIFO, and deadline misses overall and by job
+origin. Compare absolute emissions across hardware scenarios because each has
+its own FIFO emissions.
+
+The fast profile defaults to half the runtime and 1.5 times active power.
+Change these assumptions with `--fast-runtime` and `--fast-power`, and vary
+capacity with `--fast-cores`. Each job keeps its core demand and original
+deadline. Scaled runtimes are rounded up to whole hours, which can hide speedups
+for short jobs. These profiles are sensitivity assumptions. To replay HPC2N,
+pass `--trace data/traces/HPC2N-2002-2.2-cln.swf.gz`. Both regions must be able
+to fit their home trace jobs in all three scenarios.
+
+### Full evaluation suite
+
 ``python evaluate.py``
 
 This runs every experiment over the four zones for the full year with 5 seeds (about 40 minutes, using all CPU cores), prints tables, and writes CSVs and figures to `results/eval/`. Each experiment changes one thing from the base setup, which is the design before the improvements: 100 jobs per day, 16 cores, 6 reserved, realistic slack, persistence forecast, Threshold and Carbon-Min.
