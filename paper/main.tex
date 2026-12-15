@@ -31,7 +31,11 @@ available at each destination. We evaluate online scheduling policies in an
 hourly simulator using 2023 and 2024 grid carbon data, synthetic workloads,
 and an HPC cluster trace. On the 2024 synthetic workload, hourly replanning
 with a learned forecast and pause and resume saves 5.3--11.9\% relative to local
-FIFO, with 0.3--1.5\% of deadlines missed across four regions. Joint temporal
+FIFO, with 0.3--1.5\% of deadlines missed across four regions. Adding weather
+forecasts to the learned carbon forecast lowers its day-ahead error by about a
+quarter in Germany and Great Britain, and a start-now rule that defers a job
+only for a forecast gain of at least 5\% reduces start delay and deadline
+misses without lowering average savings. Joint temporal
 and spatial shifting across Germany, France, and Great Britain saves 37.6\%,
 with 2.5\% of deadlines missed, under the reference transfer model. On the HPC
 trace, joint shifting with pausing saves 51.5\%, with 10.0\% of deadlines
@@ -96,7 +100,10 @@ Sukprasert \emph{et al.} characterize opportunities and limitations for
 temporal and spatial shifting across cloud regions and workload
 characteristics~\cite{sukprasert2024}. We use these established shifting
 mechanisms to study how shared queue capacity and transfer costs shape the
-tradeoff between emissions and missed deadlines.
+tradeoff between emissions and missed deadlines. Maji \emph{et al.} forecast
+grid carbon intensity several days ahead using weather forecasts as
+inputs~\cite{maji2022carboncast}. We use the same idea in a simpler linear
+model to test how much forecast quality changes scheduling outcomes.
 
 Carbon awareness has also been incorporated into workload orchestration.
 James and Schien implement a Kubernetes scheduler that uses regional carbon
@@ -183,7 +190,12 @@ feasible window. With historical grid data, the default cutoff is the 30th
 percentile of the forecast over the next 24 hours.
 Carbon-Min chooses the cleanest forecast-based execution window on arrival.
 Hourly replans waiting jobs at each hour using the latest forecast, and
-Pausable can also split flexible execution across hours. Spatial extensions
+Pausable can also split flexible execution across hours. Hourly and Pausable
+can also apply a start-now rule. A job that could start now is deferred only
+if its cleanest feasible later window is forecast to be at least $g$ percent
+cleaner than starting now; otherwise it starts immediately and, under
+Pausable, runs without pausing. With $g=0$, which all other experiments use,
+the policies always take the cleanest forecast window. Spatial extensions
 admit eligible jobs to other regions and account for transfer energy and
 delay. The hardware experiment uses non-pausable routing. Its two routing
 policies share the hourly planner and admission constraints. Earliest-finish
@@ -198,7 +210,15 @@ for the latest anomaly. The learned forecast fits one ridge regression per
 lead time, using the profile, yesterday's value, recent anomalies, and
 weekend indicators. Each model is refitted weekly using up to 56 days of
 observed training targets. The forecast falls back to the profile before
-enough history is available to fit a model. Policies use forecasts to schedule
+enough history is available to fit a model. The weather-informed forecast adds
+forecast wind power, solar irradiance, and heating and cooling degrees for the
+target hour and for the reference hour of yesterday's value. Wind power is
+derived from the 100-meter wind speed through a generic turbine power curve,
+and each variable is averaged over four or five sites in the region's main
+wind and solar areas. For a target $k$ hours ahead, the model uses the weather
+forecast issued one day before the target hour if $k\le 24$, two days before
+if $k\le 48$, and three days before otherwise, so it uses only forecasts that
+existed at scheduling time. Policies use forecasts to schedule
 and observed carbon intensity to score execution. An offline, perfect-information
 linear-programming relaxation provides an emissions reference under its
 lateness constraints.
@@ -213,7 +233,12 @@ seeds from January~2 through December~29, 2024, and use 2023 as a holdout.
 The main regions are Germany, France, Great Britain, and California.
 The spatial evaluation also uses Norway's NO-NO1 zone and Poland.
 Grid data come from Electricity Maps and the National Energy System
-Operator~\cite{electricitymaps,neso}.
+Operator~\cite{electricitymaps,neso}. Archived weather forecasts come from
+the Open-Meteo Previous Runs API~\cite{openmeteo}. Day-ahead runs are archived
+from mid-February 2024 for wind and from January 2024 for solar irradiance
+and temperature (early March for both in Great Britain), so scheduling
+experiments with the weather-informed forecast cover March~1 through
+December~29, 2024.
 
 The HPC2N replay uses the Parallel Workloads Archive~\cite{feitelson2014,hpc2n}.
 We preserve the local weekday and hour, recorded runtime, and processor
@@ -249,8 +274,17 @@ error (MAE) by lead time, normalized by each region's mean 2024 carbon
 intensity. At six hours ahead, for example, the normalized error in Germany
 is 21.7\% for persistence, 12.7\% for the profile, and 12.5\% for the
 learned forecast. The learned forecast does not consistently beat the
-profile at 24 hours. In Great Britain their respective errors are 30.9\%
-and 30.4\%.
+profile at 24 hours; in Great Britain their respective errors are 30.9\%
+and 30.4\%. Carbon history alone therefore adds little beyond the first few
+hours. Adding weather forecasts reduces the 24-hour error from 20.4\% to
+15.0\% in Germany and from 30.9\% to 22.1\% in Great Britain, and the 48-hour
+error by about a third in both. The gain is small where weather drives less
+of the variation: the 24-hour error falls from 20.4\% to 19.6\% in France and
+from 10.2\% to 9.5\% in California. One hour ahead, the recent carbon
+observations already reflect current conditions, so the methods perform
+similarly. Replacing the day-ahead weather runs with the latest run, which is
+close to observed weather, changes the error by at most 0.5 percentage points
+from March onward, so the gain is not an artifact of weather foresight.
 
 We use the rolling learned forecasts as inputs to the following Hourly and
 Pausable scheduling experiments and retain persistence and profile
@@ -258,12 +292,22 @@ baselines. Forecast MAE measures prediction quality. The subsequent
 scheduling experiments measure whether the forecasts help choose cleaner
 execution windows while meeting deadlines.
 
+From March to December 2024, the lower forecast error translates into
+savings where it is largest. Hourly with the weather-informed forecast
+saves 11.6\% in Great Britain, against 10.4\% with the learned forecast
+and 13.4\% with perfect foresight, closing 41\% of that gap. In Germany it
+saves 6.5\% against 6.0\%. The gain is 0.2 percentage points in France and
+negligible in California. Deadline misses are unchanged. France's
+remaining 3-point gap to perfect foresight is therefore not explained by
+weather.
+
 \begin{figure*}[!t]
   \centering
   \includegraphics[width=\textwidth]{fig_forecast_accuracy.pdf}
   \caption{Rolling forecast accuracy on future carbon observations in
-  2024. The learned forecast is refitted using observations available
-  before each refit. Lower normalized MAE is better.}
+  2024. The learned forecasts are refitted using observations available
+  before each refit; the weather-informed variant also uses weather
+  forecasts issued before the target hour. Lower normalized MAE is better.}
   \label{fig:forecast-accuracy}
 \end{figure*}
 
@@ -324,9 +368,39 @@ to 29 hours under Hourly and 30 hours under Pausable.
   \includegraphics[width=\columnwidth]{fig_latency_cdf.pdf}
   \caption{Empirical CDF of arrival-to-completion latency in the Germany
   2024 synthetic benchmark, pooled across five seeds. Hourly and Pausable
-  use the learned forecast. Each policy completes 181,500 jobs across the
-  five runs.}
+  use the learned forecast; the dotted line adds a 5\% start-now rule to
+  Pausable. Each policy completes 181,500 jobs across the five runs.}
   \label{fig:latency-cdf}
+\end{figure}
+
+\subsection{Deferring only for clear gains}
+\label{sec:startnow}
+Hourly and Pausable defer a job whenever any later window is forecast to be
+cleaner, even if the difference is smaller than the forecast error.
+Fig.~\ref{fig:startnow} varies the start-now threshold $g$ for Pausable
+with the learned forecast. At $g=5\%$, savings fall by at most 0.22
+percentage points in Germany, France, and Great Britain and rise from
+11.9\% to 12.3\% in California. Deadline misses fall from 0.3--1.5\% to
+0.0--0.9\%, and mean start delay falls by 1.2--2.2 hours in Europe. Across
+the four regions, the paired ablation for Hourly in
+Table~\ref{tab:ablation} shows that the rule improves all three metrics.
+Larger thresholds keep reducing delay but give up savings in Europe; at
+$g=20\%$, Hourly saves 2.0\% in France instead of 5.6\%. In California,
+savings remain above the $g=0$ level at every threshold tested.
+
+In the Germany latency experiment (Fig.~\ref{fig:latency-cdf}), the 5\%
+rule lowers Pausable's 90th and 95th percentiles from 30 and 41 hours to 28
+and 34 hours. The rule shortens the tail, but most of it remains because
+flexible jobs still wait for substantially cleaner hours.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_startnow.pdf}
+  \caption{Start-now rule for Pausable with the learned forecast in 2024.
+  A job is deferred only if a later window is forecast to be at least the
+  given percentage cleaner than starting now. Error bars show standard
+  deviations across five seeds.}
+  \label{fig:startnow}
 \end{figure}
 
 \subsection{Ablation study}
@@ -356,6 +430,10 @@ because regions evaluated with the same seed share synthetic workloads.
       & $+0.69\ [0.47, 0.90]$ & $-0.22\ [-0.29, -0.16]$ & $-0.88\ [-1.22, -0.54]$ \\
     Enable pausing (learned forecast)
       & $-0.01\ [-0.07, 0.05]$ & $-1.23\ [-1.47, -0.99]$ & $-0.36\ [-0.44, -0.28]$ \\
+    Start-now rule, $g=5\%$ (Hourly, learned)
+      & $+0.17\ [0.05, 0.29]$ & $-0.43\ [-0.49, -0.38]$ & $-1.43\ [-1.79, -1.07]$ \\
+    Learned to weather-informed forecast (Hourly, Mar.--Dec.)
+      & $+0.47\ [0.26, 0.69]$ & $+0.04\ [-0.04, 0.13]$ & $+0.09\ [0.02, 0.16]$ \\
     Enable spatial routing (profile forecast)
       & $+31.80\ [31.65, 31.96]$ & $+0.55\ [0.44, 0.66]$ & $+1.48\ [1.45, 1.50]$ \\
     \bottomrule
@@ -363,7 +441,10 @@ because regions evaluated with the same seed share synthetic workloads.
 \end{table*}
 
 The learned forecast improves all three metrics relative to the profile
-forecast under Hourly. Pausing primarily helps deadline satisfaction.
+forecast under Hourly. Like the learned forecast, the 5\% start-now rule
+improves all three metrics. The weather-informed forecast raises savings
+without changing deadline misses. Pausing primarily helps deadline
+satisfaction.
 Allowing spatial routing produces the largest gain in emissions savings
 and also increases deadline misses and waiting time. These differences
 apply to the stated baseline for each comparison.
@@ -437,6 +518,10 @@ gained nothing from extending slack beyond 24 hours in the controlled
 sweep. On the synthetic workloads, hourly replanning and pausing made
 temporal shifting viable for most deadlines, but the Germany CDF shows
 that carbon-aware scheduling can still lengthen the completion-time tail.
+Much of the delay cost of temporal shifting came from deferring for gains
+within forecast error: a 5\% start-now threshold removed 1.4 hours of mean
+start delay without lowering savings. Forecast quality mattered most where
+weather drives the grid, as in Great Britain and Germany.
 
 Spatial routing produced the largest emissions gain and a clear service
 cost. On the HPC2N replay, enabling spatial routing with pausing enabled
@@ -454,6 +539,13 @@ change the results. The hardware multipliers apply across all jobs and
 represent sensitivity scenarios. The HPC evaluation uses one cluster trace
 with inferred deadlines and hourly runtime rounding. Generalizing requires
 more workload traces and measured job performance across hardware types.
+The weather-informed forecast uses a few representative sites per region
+and a generic turbine power curve rather than plant locations and
+capacities. Before March 2024 its weather inputs come from the latest
+forecast run, so we restrict its scheduling evaluation to March through
+December. The weather-informed forecast and the start-now rule were not
+evaluated on the 2023 holdout, the HPC2N replay, or spatial routing, and
+the 5\% threshold was chosen on 2024 data.
 
 The transfer model assigns a scenario-wide delay. Future work could derive
 transfer times from input size, bandwidth, and contention among concurrent
@@ -466,7 +558,10 @@ The most effective placement in our experiments depends on when and where
 jobs can run, how much capacity is available there, and the cost of sending
 their inputs. Measuring completion delays and deadline misses alongside
 emissions makes it possible to judge whether the savings are worth the
-service cost for a given workload.
+service cost for a given workload. Better forecasts and a simple threshold
+for deferral reduce that service cost: weather inputs make day-ahead
+forecasts useful on wind-heavy grids, and deferring only for clear forecast
+gains lowers delay and deadline misses with little or no loss in savings.
 
 % Confirm the attribution and add funding acknowledgments before submission.
 \section*{Acknowledgment}

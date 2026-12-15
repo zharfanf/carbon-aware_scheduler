@@ -15,12 +15,15 @@ METHODS = {
     "persistence": ("Persistence", "#555555", "--"),
     "profile": ("Profile", "#0072B2", "-."),
     "learned": ("Learned", "#D55E00", "-"),
+    "weather": ("Learned + weather", "#009E73", ":"),
 }
 POLICIES = {
     "FIFO": ("#555555", "--"),
     "Hourly": ("#0072B2", "-."),
     "Pausable": ("#D55E00", "-"),
+    "Pausable, 5% rule": ("#009E73", ":"),
 }
+START_NOW_GAIN = 0.05       # the start-now rule shown in the latency CDF
 
 
 def plot_forecasts(plt):
@@ -40,7 +43,7 @@ def plot_forecasts(plt):
     axes[0].set_ylim(bottom=0)
     axes[0].set_ylabel("MAE (% of zone mean)")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False)
+    fig.legend(handles, labels, loc="upper center", ncol=len(METHODS), frameon=False)
     fig.tight_layout(rect=(0, 0, 1, 0.85))
     fig.savefig(FIGURES / "fig_forecast_accuracy.pdf")
     plt.close(fig)
@@ -107,11 +110,18 @@ def plot_hardware(plt):
 def latency_counts(seed):
     cfg = replace(BASE, seed=seed, carbon=zone_file("DE", 2024),
                   forecast="learned", policies=("Hourly", "Pausable"))
-    rows, _ = simulate(cfg)
     counts = {policy: Counter() for policy in POLICIES}
-    for row in rows:
-        latency = row["completion_time"] - row["arrival"]
-        counts[row["policy"]][latency] += 1
+    runs = [(cfg, "")]
+    # Pausable again with the start-now rule; its FIFO rows repeat the first run's.
+    runs.append((replace(cfg, policies=("Pausable",), min_gain=START_NOW_GAIN),
+                 ", 5% rule"))
+    for run_cfg, suffix in runs:
+        rows, _ = simulate(run_cfg)
+        for row in rows:
+            if suffix and row["policy"] == "FIFO":
+                continue
+            latency = row["completion_time"] - row["arrival"]
+            counts[row["policy"] + suffix][latency] += 1
     return counts
 
 
@@ -146,10 +156,45 @@ def plot_latency(plt):
     plt.close(fig)
 
 
+def plot_startnow(plt):
+    """Pausable with the learned forecast against the start-now threshold."""
+    source = FIGURES.parent.parent / "results/eval/startnow_summary.csv"
+    with source.open(newline="") as file:
+        rows = [r for r in csv.DictReader(file) if r["policy"] == "Pausable"]
+    fig, axes = plt.subplots(3, 1, figsize=(3.45, 4.0), sharex=True)
+    for zone, label in ZONES.items():
+        series = sorted((r for r in rows if r["zone"] == zone), key=lambda r: float(r["x"]))
+        if not series:
+            raise ValueError(f"no start-now results for {zone}")
+        x = [float(r["x"]) for r in series]
+        color, marker = ZONE_STYLE[zone]
+        for ax, metric in zip(axes, ("saving_pct", "miss_pct", "avg_delay_h")):
+            ax.errorbar(x, [float(r[metric]) for r in series],
+                        yerr=[float(r[metric + "_sd"]) for r in series],
+                        color=color, marker=marker, markersize=3.5, linewidth=1.2,
+                        elinewidth=0.7, capsize=1.5, label=label)
+    for ax, ylabel in zip(axes, ("CO₂ saved (%)", "Deadline\nmisses (%)", "Mean start\ndelay (h)")):
+        ax.set_ylabel(ylabel, fontsize=8)
+        ax.set_ylim(bottom=0)
+        ax.tick_params(labelsize=7)
+    axes[-1].set_xticks(x)
+    axes[-1].set_xlabel("Minimum forecast gain to defer (%)", fontsize=8)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, fontsize=7,
+               handlelength=1.5, columnspacing=1.0)
+    fig.tight_layout(rect=(0, 0, 1, 0.95), pad=0.5, h_pad=0.4)
+    fig.savefig(FIGURES / "fig_startnow.pdf")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    import sys
     plt = setup_matplotlib()
     plt.rcParams["pdf.fonttype"] = 42
-    plot_forecasts(plt)
-    plot_temporal(plt)
-    plot_hardware(plt)
-    plot_latency(plt)
+    # Pass figure names (forecasts temporal hardware startnow latency) to redraw only those.
+    chosen = set(sys.argv[1:]) or {"forecasts", "temporal", "hardware", "startnow", "latency"}
+    for name, plot in (("forecasts", plot_forecasts), ("temporal", plot_temporal),
+                       ("hardware", plot_hardware), ("startnow", plot_startnow),
+                       ("latency", plot_latency)):
+        if name in chosen:
+            plot(plt)
