@@ -1,0 +1,13 @@
+zone,A,B,saving_diff_pp,saving_ci_low,saving_ci_high,saving_excludes_0,miss_diff_pp,miss_ci_low,miss_ci_high,miss_excludes_0
+DE,Carbon-Min,Threshold,0.306,0.114,0.503,True,0.427,0.287,0.565,True
+DE,Hourly,Threshold,0.186,-0.118,0.476,False,-2.545,-2.895,-2.193,True
+DE,Hourly,Carbon-Min,-0.12,-0.319,0.072,False,-2.972,-3.291,-2.64,True
+FR,Carbon-Min,Threshold,0.179,-0.218,0.552,False,0.118,0.034,0.202,True
+FR,Hourly,Threshold,1.242,0.864,1.604,True,-0.592,-0.866,-0.323,True
+FR,Hourly,Carbon-Min,1.063,0.826,1.308,True,-0.71,-0.987,-0.433,True
+GB,Carbon-Min,Threshold,0.284,-0.062,0.666,False,0.292,0.201,0.384,True
+GB,Hourly,Threshold,1.572,1.118,2.014,True,-1.157,-1.408,-0.915,True
+GB,Hourly,Carbon-Min,1.287,0.917,1.643,True,-1.449,-1.724,-1.174,True
+CA,Carbon-Min,Threshold,0.591,0.402,0.798,True,0.726,0.628,0.816,True
+CA,Hourly,Threshold,1.675,1.356,2.007,True,-3.096,-3.288,-2.901,True
+CA,Hourly,Carbon-Min,1.084,0.865,1.306,True,-3.822,-4.026,-3.605,True
