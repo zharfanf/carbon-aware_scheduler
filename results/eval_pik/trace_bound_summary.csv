@@ -1,0 +1,9 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+trace_bound,DE,Best possible,7.0,Optimal,Optimal,4,5.771,1.498,0.48,0.722,2.198,0.656,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,DE,"Best possible, pausing",8.0,Optimal,Optimal,4,9.144,1.807,0.375,0.533,0.906,0.204,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,FR,Best possible,7.0,Optimal,Optimal,4,5.188,3.022,0.481,0.721,2.29,0.459,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,FR,"Best possible, pausing",8.0,Optimal,Optimal,4,8.413,2.887,0.377,0.538,0.932,0.151,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,GB,Best possible,7.0,Optimal,Optimal,4,8.248,1.908,0.483,0.727,2.208,0.581,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,GB,"Best possible, pausing",8.0,Optimal,Optimal,4,13.012,2.835,0.373,0.536,0.917,0.108,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,CA,Best possible,7.0,Optimal,Optimal,4,5.22,1.456,0.481,0.722,2.305,0.605,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,CA,"Best possible, pausing",8.0,Optimal,Optimal,4,12.17,3.815,0.376,0.541,0.629,0.093,0.0,0.0,0.0,0.0,0.0,0.0

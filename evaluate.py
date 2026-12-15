@@ -34,7 +34,8 @@ Experiments (each varies one thing from BASE, in every zone):
   weather   the learned forecast with and without weather forecasts (wind,
             sun, temperature; fetch_weather.py), Hourly and Pausable, from
             March 1 (when day-ahead weather runs are archived) to Dec 29
-  trace     real jobs (HPC2N log, Parallel Workloads Archive; see traces.py):
+  trace     real jobs (HPC2N log by default, or --trace pik; Parallel
+            Workloads Archive; see traces.py):
             the policies and forecasts of `improve`, and slack = real wait
   trace_bound    the best possible schedule for the real jobs
   trace_spatial  moving the real jobs between Germany, France and Great Britain
@@ -96,12 +97,23 @@ REGION_SETS = {
     "Poland + Norway": ("PL", "NO"),
 }
 SPATIAL_EXPS = ("spatial", "movecost", "spatial_improve", "spatial_history",
-                "trace_spatial")
+                "trace_spatial", "movable", "spatial_extra")
 BOUND_EXPS = ("bound", "trace_bound")
-# Real jobs: the cleaned HPC2N log (see README, "Real job traces").
-TRACE_EXPS = ("trace", "trace_bound", "trace_spatial")
-TRACE_FILE = "data/traces/HPC2N-2002-2.2-cln.swf.gz"
-TRACE_CORES = 360        # 1.5x the real 240: run times are rounded up to hours
+# Real jobs from the Parallel Workloads Archive (see README, "Real job
+# traces"): name -> (file, cores, label, days skipped at the start of the
+# log). Cores are 1.5x the machine's, since run times are rounded up to
+# whole hours; both logs then keep about a third of the cores busy. The PIK
+# log starts on Sep 1, 2009: before that the machine was still ramping up
+# (816 jobs in May 2009, against 15,000-30,000 a month later on).
+# Choose with --trace.
+TRACE_EXPS = ("trace", "trace_bound", "trace_spatial", "trace_stretch", "trace_extra")
+MOVABLE = (0, 25, 50, 75, 100)              # % of flexible jobs allowed to move
+STRETCHES = (1.5, 3, 4)                     # trace deadlines (2 is in `trace`)
+TRACES = {
+    "hpc2n": ("data/traces/HPC2N-2002-2.2-cln.swf.gz", 360, "HPC2N", 0),     # 240 procs
+    "pik": ("data/traces/PIK-IPLEX-2009-1.swf.gz", 3840, "PIK-IPLEX", 145),  # 2560 cores
+}
+TRACE_FILE, TRACE_CORES, TRACE_NAME, TRACE_SKIP = TRACES["hpc2n"]
 TRACE_QUARTERS = 4       # the year in 4 parts, each a different part of the log
 TRACE_REGION_OFFSET = 7  # days between the parts of the log each region replays
 BOUND_WORKERS = 3                           # each LP needs a few GB of memory
@@ -226,6 +238,29 @@ def experiments(base):
         "spatial_history": [(f"{d} days", d, "",
                              dict(forecast="profile", profile_days=d))
                             for d in HISTORY_DAYS],
+        # zone is MOVECOST_SET: only some jobs may change region.
+        "movable": [(f"{m}% movable", m, "", dict(forecast="profile", movable=m / 100))
+                    for m in MOVABLE],
+        # zone is MOVECOST_SET: the start-now rule and the weather forecast
+        # when jobs can move ("pausing" in the label lets them pause).
+        "spatial_extra": [
+            ("learned, 5%", 0, "", dict(forecast="learned", min_gain=0.05)),
+            ("learned, pausing, 5%", 1, "", dict(forecast="learned", min_gain=0.05)),
+            ("learned, from Mar", 2, "", dict(forecast="learned", **w)),
+            ("weather, from Mar", 3, "", dict(forecast="weather", **w)),
+        ],
+        # Real jobs with other deadlines: deadline = arrival + x * runtime.
+        "trace_stretch": [(f"Pausable, learned, {x:g}x", x, "Pausable",
+                           dict(forecast="learned", trace_stretch=x, policies=("Pausable",)))
+                          for x in STRETCHES],
+        # Real jobs with the start-now rule and the weather forecast. The
+        # first quarter's weather runs are not archived (latest run used).
+        "trace_extra": [
+            ("Pausable, learned, 5%", 0, "Pausable",
+             dict(forecast="learned", min_gain=0.05, policies=("Pausable",))),
+            ("Pausable, weather", 1, "Pausable",
+             dict(forecast="weather", policies=("Pausable",))),
+        ],
         # Real jobs; see make_tasks for how the year is split.
         "trace": [
             ("Carbon-Min, yesterday", 0, "Carbon-Min", dict(policies=("Carbon-Min",))),
@@ -282,8 +317,8 @@ DESCRIPTIONS = {
                        "better forecasts and pause and resume; home = time "
                        "only, both = region and time",
     "spatial_history": "moving jobs in Europe: days the profile forecast averages",
-    "trace": f"real jobs (HPC2N log, {TRACE_CORES} cores; mean over "
-             f"{TRACE_QUARTERS} quarters of the year)",
+    "trace": f"real jobs (trace log; mean over {TRACE_QUARTERS} quarters of "
+             "the year)",
     "trace_bound": "best possible schedule for the real jobs",
     "trace_spatial": f"moving real jobs in {MOVECOST_SET} (realistic transfer "
                      "costs, learned forecast); home = time only, both = "
@@ -294,6 +329,12 @@ DESCRIPTIONS = {
                 "x% cleaner (learned forecast, no reserve)",
     "weather": "learned forecast with and without weather forecasts "
                "(from March 1)",
+    "movable": "moving jobs in Europe when only some flexible jobs may change "
+               "region (profile forecast, realistic transfer costs)",
+    "spatial_extra": "moving jobs in Europe with the start-now rule (5%) and "
+                     "the weather forecast (from March 1)",
+    "trace_stretch": "real jobs with deadlines at 1.5x, 3x and 4x their run time",
+    "trace_extra": "real jobs with the start-now rule (5%) and the weather forecast",
 }
 
 
@@ -312,7 +353,7 @@ def run_one(task):
                         trace_skip_days=cfg.trace_skip_days
                         + (TRACE_REGION_OFFSET * i if cfg.trace else 0))
                 for i, z in enumerate(REGION_SETS[zone])]
-        modes = MODES if exp in ("spatial", "movecost") else ("home", "both")
+        modes = MODES if exp in ("spatial", "movecost", "movable") else ("home", "both")
         metrics = run_spatial(cfgs, modes=modes,
                               cost=MOVE_COSTS[series or "realistic"],
                               pausable="pausing" in label)
@@ -353,7 +394,7 @@ def make_tasks(exp, settings, base, zones, seeds):
                 for q in range(TRACE_QUARTERS):
                     cfg = replace(base, num_jobs=1, trace=TRACE_FILE, cores=TRACE_CORES,
                                   day=base.day + timedelta(days=part * q), days=part,
-                                  trace_skip_days=part * q, seed=q,
+                                  trace_skip_days=TRACE_SKIP + part * q, seed=q,
                                   carbon=None if exp == "trace_spatial"
                                   else zone_file(zone, base.day.year), **changes)
                     tasks.append((exp, zone, label, x, series, q, cfg))
@@ -1197,14 +1238,14 @@ def make_figures(out, base, exps):
     s = load("trace") if "trace" in exps or "trace_bound" in exps else None
     if s:
         s += load("trace_bound") or []
-        bars_per_zone(plt, s, f"Real jobs (HPC2N log, {TRACE_CORES} cores): "
+        bars_per_zone(plt, s, f"Real jobs ({TRACE_NAME} log, {TRACE_CORES} cores): "
                       "policies, forecasts and the best possible schedule",
                       os.path.join(out, "fig_trace.png"))
 
     s = load("trace_spatial") if "trace_spatial" in exps else None
     if s:
         fig_spatial_improve(plt, s, os.path.join(out, "fig_trace_spatial.png"),
-                            f"Moving real jobs (HPC2N log) in {MOVECOST_SET}, "
+                            f"Moving real jobs ({TRACE_NAME} log) in {MOVECOST_SET}, "
                             "realistic transfer costs")
 
     s = load("spatial_history") if "spatial_history" in exps else None
@@ -1289,9 +1330,14 @@ def main():
                    help="parallel processes (default: all CPUs)")
     p.add_argument("--plot-only", action="store_true",
                    help="redraw figures from the CSVs already in --out")
+    p.add_argument("--trace", choices=list(TRACES), default="hpc2n",
+                   help="job log of the trace experiments (default hpc2n; pik "
+                        "writes to results/eval_pik by default)")
     p.add_argument("--out", help="output folder (default results/eval, or "
                                  "results/eval_YEAR for other years)")
     args = p.parse_args()
+    global TRACE_FILE, TRACE_CORES, TRACE_NAME, TRACE_SKIP
+    TRACE_FILE, TRACE_CORES, TRACE_NAME, TRACE_SKIP = TRACES[args.trace]
     first, full = year_range(args.year)
     args.days = args.days or full
     if args.quick:
@@ -1299,7 +1345,8 @@ def main():
     if args.seeds < 1 or not 1 <= args.days <= full:
         p.error(f"--seeds must be >= 1 and --days 1..{full}")
     args.out = args.out or os.path.join(
-        "results", "eval" if args.year == BASE.day.year else f"eval_{args.year}")
+        "results", ("eval" if args.year == BASE.day.year else f"eval_{args.year}")
+        + ("" if args.trace == "hpc2n" else f"_{args.trace}"))
     os.makedirs(args.out, exist_ok=True)
     base = replace(BASE, day=first, days=args.days)
 

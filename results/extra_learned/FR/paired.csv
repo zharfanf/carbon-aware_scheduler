@@ -1,0 +1,2 @@
+zone,A,B,saving_diff_pp,saving_ci_low,saving_ci_high,saving_excludes_0,miss_diff_pp,miss_ci_low,miss_ci_high,miss_excludes_0
+FR,Pausable,Hourly,-0.101,-0.196,-0.003,True,-0.536,-0.643,-0.443,True

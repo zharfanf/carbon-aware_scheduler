@@ -1,0 +1,25 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+weather,DE,"Hourly, learned",0,Hourly,Hourly,5,5.565,0.176,2.821,0.149,7.958,0.019,0.0,0.0,0.0,0.0,0.0,0.0
+weather,DE,"Hourly, weather",1,Hourly,Hourly,5,6.049,0.224,2.873,0.09,8.188,0.03,0.0,0.0,0.0,0.0,0.0,0.0
+weather,DE,"Pausable, learned",2,Pausable,Pausable,5,5.429,0.207,1.368,0.079,7.71,0.025,0.0,0.0,0.0,0.0,7.274,0.224
+weather,DE,"Pausable, weather",3,Pausable,Pausable,5,5.856,0.223,1.4,0.097,7.926,0.03,0.0,0.0,0.0,0.0,7.645,0.255
+weather,DE,"Hourly, perfect",4,Hourly,Hourly,5,7.506,0.214,2.831,0.117,8.262,0.025,0.0,0.0,0.0,0.0,0.0,0.0
+weather,DE,"Pausable, perfect",5,Pausable,Pausable,5,7.309,0.204,1.422,0.134,8.01,0.029,0.0,0.0,0.0,0.0,7.631,0.146
+weather,FR,"Hourly, learned",0,Hourly,Hourly,5,5.995,0.146,1.548,0.064,6.438,0.079,0.0,0.0,0.0,0.0,0.0,0.0
+weather,FR,"Hourly, weather",1,Hourly,Hourly,5,6.384,0.134,1.761,0.138,6.953,0.008,0.0,0.0,0.0,0.0,0.0,0.0
+weather,FR,"Pausable, learned",2,Pausable,Pausable,5,5.93,0.133,0.564,0.068,6.123,0.038,0.0,0.0,0.0,0.0,8.432,0.145
+weather,FR,"Pausable, weather",3,Pausable,Pausable,5,6.342,0.12,0.638,0.066,6.579,0.028,0.0,0.0,0.0,0.0,8.791,0.358
+weather,FR,"Hourly, perfect",4,Hourly,Hourly,5,8.571,0.137,1.725,0.106,7.775,0.045,0.0,0.0,0.0,0.0,0.0,0.0
+weather,FR,"Pausable, perfect",5,Pausable,Pausable,5,8.411,0.142,0.762,0.063,7.513,0.043,0.0,0.0,0.0,0.0,10.538,0.05
+weather,GB,"Hourly, learned",0,Hourly,Hourly,5,8.055,0.168,2.146,0.213,7.158,0.064,0.0,0.0,0.0,0.0,0.0,0.0
+weather,GB,"Hourly, weather",1,Hourly,Hourly,5,9.237,0.197,2.107,0.143,7.451,0.045,0.0,0.0,0.0,0.0,0.0,0.0
+weather,GB,"Pausable, learned",2,Pausable,Pausable,5,8.022,0.161,0.848,0.095,6.743,0.038,0.0,0.0,0.0,0.0,9.155,0.154
+weather,GB,"Pausable, weather",3,Pausable,Pausable,5,9.118,0.174,0.863,0.095,7.071,0.051,0.0,0.0,0.0,0.0,9.339,0.21
+weather,GB,"Hourly, perfect",4,Hourly,Hourly,5,10.809,0.12,2.161,0.079,7.806,0.07,0.0,0.0,0.0,0.0,0.0,0.0
+weather,GB,"Pausable, perfect",5,Pausable,Pausable,5,10.829,0.119,0.868,0.092,7.369,0.055,0.0,0.0,0.0,0.0,10.506,0.337
+weather,CA,"Hourly, learned",0,Hourly,Hourly,5,7.641,0.104,3.54,0.108,8.978,0.038,0.0,0.0,0.0,0.0,0.0,0.0
+weather,CA,"Hourly, weather",1,Hourly,Hourly,5,7.633,0.117,3.804,0.168,8.925,0.033,0.0,0.0,0.0,0.0,0.0,0.0
+weather,CA,"Pausable, learned",2,Pausable,Pausable,5,7.62,0.093,1.614,0.131,8.693,0.054,0.0,0.0,0.0,0.0,8.234,0.105
+weather,CA,"Pausable, weather",3,Pausable,Pausable,5,7.571,0.101,1.707,0.13,8.639,0.032,0.0,0.0,0.0,0.0,8.604,0.083
+weather,CA,"Hourly, perfect",4,Hourly,Hourly,5,7.923,0.138,3.534,0.085,8.973,0.042,0.0,0.0,0.0,0.0,0.0,0.0
+weather,CA,"Pausable, perfect",5,Pausable,Pausable,5,7.85,0.126,1.609,0.111,8.678,0.033,0.0,0.0,0.0,0.0,8.622,0.196

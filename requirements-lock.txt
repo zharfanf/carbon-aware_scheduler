@@ -1,0 +1,10 @@
+# Exact versions used for the paper's results (Python 3.13, Windows 11).
+# Install with: pip install -r requirements-lock.txt
+matplotlib==3.11.2
+numpy==2.5.0
+pandas==3.0.3
+plotly==7.2.0
+pytest==9.2.0
+scipy==1.18.1
+streamlit==1.68.0
+tzdata==2026.2

@@ -1,0 +1,9 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+spatial_extra,Europe,"learned, 5%",0,,home,5,6.662,0.043,1.744,0.058,6.996,0.041,0.0,0.0,0.0,0.0,0.0,0.0
+spatial_extra,Europe,"learned, 5%",0,,both,5,39.004,0.134,1.756,0.076,8.947,0.07,25.749,0.1,5.416,0.012,0.0,0.0
+spatial_extra,Europe,"learned, pausing, 5%",1,,home,5,6.578,0.06,0.711,0.049,6.636,0.046,0.0,0.0,0.0,0.0,8.689,0.084
+spatial_extra,Europe,"learned, pausing, 5%",1,,both,5,39.632,0.155,2.078,0.074,9.267,0.058,26.346,0.086,5.545,0.02,10.67,0.136
+spatial_extra,Europe,"learned, from Mar",2,,home,5,7.151,0.063,1.798,0.044,7.091,0.037,0.0,0.0,0.0,0.0,0.0,0.0
+spatial_extra,Europe,"learned, from Mar",2,,both,5,38.955,0.051,2.473,0.08,9.497,0.047,25.164,0.112,5.393,0.033,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,home,5,7.77,0.082,1.759,0.048,7.216,0.032,0.0,0.0,0.0,0.0,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,both,5,39.054,0.05,2.507,0.087,9.536,0.045,25.061,0.087,5.396,0.031,0.0,0.0

@@ -117,6 +117,34 @@ def test_moving_jobs_to_a_cleaner_region_saves_more():
 
 
 @needs_data
+def test_pinned_jobs_stay_home_and_fewer_movable_jobs_save_less():
+    none = run_spatial(regions(movable=0.0), modes=("home", "both"))
+    half = run_spatial(regions(movable=0.5), modes=("both",))
+    full = run_spatial(regions(), modes=("both",))
+    assert none["both"]["moved_pct"] == 0
+    # With no job allowed to move, "both" is time shifting in each region.
+    assert none["both"]["emissions"] == pytest.approx(none["home"]["emissions"])
+    assert 0 < half["both"]["moved_pct"] < full["both"]["moved_pct"]
+    assert none["both"]["saving_pct"] < half["both"]["saving_pct"] < full["both"]["saving_pct"]
+
+
+@needs_data
+def test_start_now_rule_when_moving_cuts_delay():
+    base = run_spatial(regions(), modes=("both",))
+    rule = run_spatial(regions(min_gain=0.5), modes=("both",))
+    assert rule["both"]["avg_delay"] < base["both"]["avg_delay"]
+    # Moving to a much cleaner region still clears the bar, so jobs still move.
+    assert rule["both"]["moved_pct"] > 0
+    paused = run_spatial(regions(min_gain=0.5), modes=("both",), pausable=True)
+    assert paused["both"]["avg_delay"] < base["both"]["avg_delay"]
+
+
+def test_movable_must_be_a_share():
+    with pytest.raises(ValueError):
+        Config(movable=1.5).check()
+
+
+@needs_data
 def test_space_mode_does_not_wait_for_clean_hours():
     out = run_spatial(regions(), modes=("space",))
     assert out["space"]["avg_delay"] < 1

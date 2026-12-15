@@ -1,0 +1,4 @@
+zone,policy,jobs,saving_pct,miss_pct,mean_delay_h,p95_delay_h,grid_cv,grid_daily_range,ci_low,ci_high,g_saved_per_extra_delay_h
+GB,FIFO,181500,0.0,1.397,0.041,0,0.475,0.766,,,
+GB,Hourly,181500,10.187,1.505,6.762,34,0.475,0.766,9.019,11.399,0.771
+GB,Pausable,181500,10.301,0.511,6.12,32,0.475,0.766,9.088,11.548,0.862

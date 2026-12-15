@@ -1,0 +1,33 @@
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct,transfer_pct,paused_pct
+trace_extra,DE,"Pausable, learned, 5%",0,Pausable,0,Pausable,1.7032,3.7133,0.9033,12545392.5,5036,0.0,0.0,15.8856
+trace_extra,DE,"Pausable, learned, 5%",0,Pausable,1,Pausable,6.6478,2.09,1.0526,11322703.31,10287,0.0,0.0,18.8685
+trace_extra,DE,"Pausable, learned, 5%",0,Pausable,2,Pausable,7.5306,8.1861,2.3939,11451405.95,12228,0.0,0.0,21.5325
+trace_extra,DE,"Pausable, learned, 5%",0,Pausable,3,Pausable,1.5454,4.216,1.217,16031251.97,17552,0.0,0.0,10.7566
+trace_extra,DE,"Pausable, weather",1,Pausable,0,Pausable,4.2581,5.3813,1.7409,12219313.09,5036,0.0,0.0,14.9126
+trace_extra,DE,"Pausable, weather",1,Pausable,1,Pausable,8.1353,2.9649,1.492,11142279.39,10287,0.0,0.0,18.8976
+trace_extra,DE,"Pausable, weather",1,Pausable,2,Pausable,8.7487,8.7341,2.8893,11300547.43,12228,0.0,0.0,22.0723
+trace_extra,DE,"Pausable, weather",1,Pausable,3,Pausable,4.0666,7.2356,2.3455,15620729.99,17552,0.0,0.0,13.5654
+trace_extra,FR,"Pausable, learned, 5%",0,Pausable,0,Pausable,1.1229,3.5147,0.7353,1603625.2,5036,0.0,0.0,15.2303
+trace_extra,FR,"Pausable, learned, 5%",0,Pausable,1,Pausable,2.0154,1.672,0.7243,905674.91,10287,0.0,0.0,17.0409
+trace_extra,FR,"Pausable, learned, 5%",0,Pausable,2,Pausable,4.0875,6.297,2.3515,956502.35,12228,0.0,0.0,20.6575
+trace_extra,FR,"Pausable, learned, 5%",0,Pausable,3,Pausable,2.8384,4.387,1.4026,1452779.59,17552,0.0,0.0,13.5711
+trace_extra,FR,"Pausable, weather",1,Pausable,0,Pausable,3.2449,6.4337,1.6996,1569210.41,5036,0.0,0.0,16.382
+trace_extra,FR,"Pausable, weather",1,Pausable,1,Pausable,3.015,2.7608,1.6237,896434.98,10287,0.0,0.0,17.5853
+trace_extra,FR,"Pausable, weather",1,Pausable,2,Pausable,4.9008,7.262,3.194,948391.25,12228,0.0,0.0,20.9683
+trace_extra,FR,"Pausable, weather",1,Pausable,3,Pausable,4.5976,6.5577,2.1982,1426475.25,17552,0.0,0.0,14.8416
+trace_extra,GB,"Pausable, learned, 5%",0,Pausable,0,Pausable,3.5554,3.9515,1.1017,4546908.0,5036,0.0,0.0,17.7919
+trace_extra,GB,"Pausable, learned, 5%",0,Pausable,1,Pausable,5.0941,2.4108,1.2624,4144457.23,10287,0.0,0.0,20.6766
+trace_extra,GB,"Pausable, learned, 5%",0,Pausable,2,Pausable,9.0119,8.088,2.7433,3894380.9,12228,0.0,0.0,25.2944
+trace_extra,GB,"Pausable, learned, 5%",0,Pausable,3,Pausable,6.6837,4.1249,1.4618,5629991.67,17552,0.0,0.0,13.93
+trace_extra,GB,"Pausable, weather",1,Pausable,0,Pausable,5.9454,5.56,1.6994,4434232.57,5036,0.0,0.0,17.1763
+trace_extra,GB,"Pausable, weather",1,Pausable,1,Pausable,7.167,2.7899,1.5253,4053937.73,10287,0.0,0.0,20.0058
+trace_extra,GB,"Pausable, weather",1,Pausable,2,Pausable,10.1567,8.6032,3.1129,3845382.46,12228,0.0,0.0,26.194
+trace_extra,GB,"Pausable, weather",1,Pausable,3,Pausable,9.0878,4.8541,1.9784,5484945.92,17552,0.0,0.0,16.8699
+trace_extra,CA,"Pausable, learned, 5%",0,Pausable,0,Pausable,8.639,4.5473,0.978,7572139.9,5036,0.0,0.0,17.4543
+trace_extra,CA,"Pausable, learned, 5%",0,Pausable,1,Pausable,13.7851,2.022,0.9837,5572548.42,10287,0.0,0.0,17.8867
+trace_extra,CA,"Pausable, learned, 5%",0,Pausable,2,Pausable,10.3015,8.1207,2.3974,8273212.55,12228,0.0,0.0,21.3199
+trace_extra,CA,"Pausable, learned, 5%",0,Pausable,3,Pausable,9.4859,5.1675,1.3532,9359712.51,17552,0.0,0.0,15.7931
+trace_extra,CA,"Pausable, weather",1,Pausable,0,Pausable,9.1601,6.2153,1.3703,7528952.28,5036,0.0,0.0,17.216
+trace_extra,CA,"Pausable, weather",1,Pausable,1,Pausable,13.788,2.3233,1.2913,5572362.97,10287,0.0,0.0,18.4894
+trace_extra,CA,"Pausable, weather",1,Pausable,2,Pausable,10.438,8.1207,2.5815,8260618.39,12228,0.0,0.0,21.5898
+trace_extra,CA,"Pausable, weather",1,Pausable,3,Pausable,9.9607,5.7486,1.7131,9310614.57,17552,0.0,0.0,15.7532

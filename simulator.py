@@ -303,6 +303,9 @@ class Config:
     urgent_slack: int = 1            # jobs with slack <= this are urgent
     min_gain: float = 0.0            # Hourly/Pausable wait only if later is
                                      # forecast this fraction cleaner (start-now rule)
+    movable: float = 1.0             # spatial.py: share of flexible jobs that
+                                     # may change region (the rest are pinned,
+                                     # e.g. by data residency)
     threshold: float = None          # absolute Threshold cutoff, gCO2/kWh
     threshold_pct: float = None      # or a percentile of the next 24 h
     # Real jobs from a Parallel Workloads Archive log instead of synthetic
@@ -343,6 +346,8 @@ class Config:
             raise ValueError("forecast_error must be >= 0")
         if not 0 <= self.min_gain < 1:
             raise ValueError("min_gain must be at least 0 and less than 1")
+        if not 0 <= self.movable <= 1:
+            raise ValueError("movable must be between 0 and 1")
         if self.misses not in ("late", "drop"):
             raise ValueError(f"misses must be 'late' or 'drop'")
         if self.threshold is not None and self.threshold_pct is not None:

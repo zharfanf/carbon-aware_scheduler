@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "Carbon-Aware Workload Shifting Across Time, Regions, and Hardware"
+authors:
+  - family-names: Iyer
+    given-names: Gautham
+  - family-names: Nguyen
+    given-names: Dylan
+  - family-names: Shikur
+    given-names: Soliyana
+  - family-names: Zharfan
+    given-names: Faishal
+affiliation: "University of Minnesota"
+license: MIT
+repository-code: "https://github.com/zharfanf/carbon-aware_scheduler"
+type: software

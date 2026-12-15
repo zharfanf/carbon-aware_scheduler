@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from evaluate import REGION_SETS, TRACE_FILE, TRACE_REGION_OFFSET, ZONE_TZ, ZONES
+from evaluate import REGION_SETS, TRACE_REGION_OFFSET, TRACES, ZONE_TZ, ZONES
 from simulator import POLICIES, Config, simulate, summarize, weather_file
 
 # ------------------------------------------------------------------ styling
@@ -43,6 +43,14 @@ FORECAST_NOTES = {
     "perfect": "knows the future (reference only)",
 }
 MODE_NAMES = {"home": "Time only", "space": "Region only", "both": "Region and time"}
+# Real job logs (evaluate.TRACES): label, and the cores slider (min, max, step).
+TRACE_CHOICES = {
+    "hpc2n": ("Real HPC log: HPC2N (Sweden, 240 processors)", (240, 600, 20),
+              "The real machine had 240 processors; run times are rounded up to hours, so 360 offsets that."),
+    "pik": ("Real HPC log: PIK IPLEX (Germany, 2,560 cores)", (2560, 5120, 128),
+            "The real machine had 2,560 cores; run times are rounded up to hours, so 3,840 offsets that. "
+            "About 600 jobs a day, so it runs slower than HPC2N."),
+}
 
 st.set_page_config(page_title="Carbon-aware scheduler", layout="wide")
 
@@ -69,14 +77,16 @@ def available(zone, year):
     return os.path.exists(zone_file(zone, year))
 
 
-def make_config(zone, year, start, days, jobs, cores, slack, forecast, seed, use_trace,
+def make_config(zone, year, start, days, jobs, cores, slack, forecast, seed, trace,
                 reserve, min_gain=0.0):
+    """trace: "" for synthetic jobs, else a key of evaluate.TRACES."""
     cfg = Config(num_jobs=jobs, carbon=zone_file(zone, year), day=start, days=days,
                  cores=cores, slack=slack, forecast=forecast, seed=seed,
                  tz=ZONE_TZ[zone], reserve=reserve, min_gain=min_gain)
-    if use_trace:
-        cfg = replace(cfg, num_jobs=1, trace=TRACE_FILE,
-                      trace_skip_days=(start - date(year, 1, 1)).days)
+    if trace:
+        path, _, _, skip = TRACES[trace]
+        cfg = replace(cfg, num_jobs=1, trace=path,
+                      trace_skip_days=skip + (start - date(year, 1, 1)).days)
     return cfg
 
 
@@ -92,12 +102,12 @@ def run_region(params, best):
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
-def run_regions(params, region_set, cost, pausable):
+def run_regions(params, region_set, cost, pausable, movable=1.0):
     from spatial import MOVE_COSTS, run_spatial
     zone, year, *rest = params
     cfgs = []
     for i, z in enumerate(REGION_SETS[region_set]):
-        cfg = make_config(z, year, *rest)
+        cfg = replace(make_config(z, year, *rest), movable=movable)
         if cfg.trace:   # each region replays a different week of the log
             cfg = replace(cfg, trace_skip_days=cfg.trace_skip_days + TRACE_REGION_OFFSET * i)
         cfgs.append(cfg)
@@ -132,15 +142,17 @@ start = st.sidebar.date_input("First day", date(year, 3, 4),
                               min_value=date(year, 1, 16), max_value=date(year, 12, 15))
 days = st.sidebar.slider("Days", 1, 14, 3)
 
-has_trace = os.path.exists(TRACE_FILE)
-source = st.sidebar.radio("Jobs", ["Synthetic", "Real HPC cluster log (HPC2N)"],
-                          index=0, disabled=not has_trace,
-                          help=None if has_trace else "Download the log first (README, section 7.3).")
-use_trace = source.startswith("Real")
+logs = [k for k in TRACE_CHOICES if os.path.exists(TRACES[k][0])]
+trace = st.sidebar.radio("Jobs", [""] + logs, index=0,
+                         format_func=lambda k: TRACE_CHOICES[k][0] if k else "Synthetic",
+                         help=None if len(logs) == len(TRACE_CHOICES) else
+                         "Download the other job logs first (README, section 7.3).")
+use_trace = bool(trace)
 if use_trace:
     jobs, slack = 1, "realistic"
-    cores = st.sidebar.slider("Cores", 240, 600, 360, 20,
-                              help="The real machine had 240; run times are rounded up to hours, so 360 offsets that.")
+    lo, hi, step = TRACE_CHOICES[trace][1]
+    cores = st.sidebar.slider("Cores", lo, hi, TRACES[trace][1], step,
+                              help=TRACE_CHOICES[trace][2])
 else:
     jobs = st.sidebar.slider("Jobs per day", 25, 200, 100, 5)
     cores = st.sidebar.slider("Cores", 4, 64, 16)
@@ -153,16 +165,17 @@ forecast = st.sidebar.selectbox("Forecast the policies see", forecasts, index=2,
                                 format_func=lambda f: f"{f}: {FORECAST_NOTES[f]}",
                                 help=None if has_weather else
                                 "Run python fetch_weather.py to add the weather forecast.")
-min_gain = st.sidebar.slider("Hourly and Pausable: wait only if later is at least this much cleaner (%)",
+min_gain = st.sidebar.slider("Start now unless later is at least this much cleaner (%)",
                              0, 20, 0,
-                             help="The start-now rule. 0 always takes the cleanest window; "
+                             help="The start-now rule, for Hourly, Pausable and 'Region and time' "
+                                  "when moving jobs. 0 always takes the cleanest window; "
                                   "5-10% skips small gains that are within the forecast's error.")
 reserve = st.sidebar.slider("Cores Threshold and Carbon-Min keep free for urgent jobs", 0,
                             min(10, cores - 1), 0 if use_trace else min(6, cores - 1),
                             help="Without a reserve they fill the cluster and urgent jobs miss deadlines. "
                                  "Hourly and Pausable never need one.")
 seed = st.sidebar.number_input("Seed", 0, 10_000, 42)
-params = (zone, year, start, days, jobs, cores, slack, forecast, int(seed), use_trace, reserve,
+params = (zone, year, start, days, jobs, cores, slack, forecast, int(seed), trace, reserve,
           min_gain / 100)
 
 st.title("Carbon-aware scheduler")
@@ -294,9 +307,12 @@ with tab_move:
                         format_func={"free": "Free", "realistic": "Realistic (1 h wait, 1-10 GB)",
                                      "heavy": "Heavy (3 h wait, 5x the data)"}.get)
     pausable = c3.checkbox("Allow pause and resume")
+    movable = st.slider("Flexible jobs allowed to change region (%)", 0, 100, 100, 25,
+                        help="The rest are pinned to their home region, as data-residency rules "
+                             "can require; they still wait for cleaner hours.")
     with st.spinner("Simulating every region ..."):
         try:
-            moved = run_regions(params, region_set, cost, pausable)
+            moved = run_regions(params, region_set, cost, pausable, movable / 100)
         except Exception as e:
             st.error(f"Could not run: {e}")
             st.stop()
@@ -330,13 +346,16 @@ with tab_move:
 # ----------------------------------------------------------------- tab 3
 with tab_report:
     st.markdown("Full-year results from `python evaluate.py` (2024, 5 seeds). See the README for the full report.")
-    figs = [("fig_headline.png", "From a naive evaluation to the improved scheduler, per zone"),
-            ("fig_spatial.png", "Moving jobs between regions"),
-            ("fig_trace.png", "Real jobs from the HPC2N log"),
-            ("fig_forecast_accuracy.png", "Forecast error by hours ahead")]
+    figs = [("eval", "fig_headline.png", "From a naive evaluation to the improved scheduler, per zone"),
+            ("eval", "fig_spatial.png", "Moving jobs between regions"),
+            ("eval", "fig_startnow.png", "Starting now unless later is clearly cleaner"),
+            ("eval", "fig_forecast_accuracy.png", "Forecast error by hours ahead"),
+            ("eval", "fig_weather.png", "Adding weather forecasts (March to December)"),
+            ("eval", "fig_trace.png", "Real jobs from the HPC2N log"),
+            ("eval_pik", "fig_trace.png", "Real jobs from the PIK IPLEX log")]
     shown = False
-    for name, caption in figs:
-        path = os.path.join("results", "eval", name)
+    for folder, name, caption in figs:
+        path = os.path.join("results", folder, name)
         if os.path.exists(path):
             st.subheader(caption)
             st.image(path, width="stretch")

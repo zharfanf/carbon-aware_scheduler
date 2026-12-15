@@ -107,6 +107,46 @@ def plot_hardware(plt):
     plt.close(fig)
 
 
+TRACE_LOGS = {"HPC2N": "results/eval", "PIK IPLEX": "results/eval_pik"}
+TRACE_BARS = {
+    ("Hourly, learned", "Hourly"): ("Hourly, learned", "#0072B2"),
+    ("Pausable, learned", "Pausable"): ("Pausable, learned", "#D55E00"),
+    ("Best possible", "Optimal"): ("Offline bound", "#BBBBBB"),
+    ("Best possible, pausing", "Optimal"): ("Offline bound, pausing", "#555555"),
+}
+
+
+def plot_traces(plt):
+    """Savings on the two real job logs, per region: the best online policies
+    against the offline bound with and without pausing."""
+    root = FIGURES.parent.parent
+    fig, axes = plt.subplots(1, 2, figsize=(3.45, 2.3), sharey=True)
+    for ax, (log, folder) in zip(axes, TRACE_LOGS.items()):
+        rows = {}
+        for exp in ("trace", "trace_bound"):
+            with (root / folder / f"{exp}_summary.csv").open(newline="") as file:
+                rows.update({(r["zone"], r["setting"], r["policy"]): r
+                             for r in csv.DictReader(file)})
+        n = len(TRACE_BARS)
+        width = 0.8 / n
+        for k, ((setting, policy), (label, color)) in enumerate(TRACE_BARS.items()):
+            got = [rows[zone, setting, policy] for zone in ZONES]
+            ax.bar([i + width * (k - (n - 1) / 2) for i in range(len(ZONES))],
+                   [float(r["saving_pct"]) for r in got],
+                   yerr=[float(r["saving_pct_sd"]) for r in got], width=width,
+                   color=color, label=label, capsize=1.0, error_kw={"elinewidth": 0.6})
+        ax.set_title(log, fontsize=8)
+        ax.set_xticks(range(len(ZONES)), list(ZONES), fontsize=7)
+        ax.tick_params(axis="y", labelsize=7)
+    axes[0].set_ylabel("CO₂ saved vs FIFO (%)", fontsize=8)
+    axes[0].set_ylim(bottom=0)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=7)
+    fig.tight_layout(rect=(0, 0, 1, 0.8), pad=0.5)
+    fig.savefig(FIGURES / "fig_traces.pdf")
+    plt.close(fig)
+
+
 def latency_counts(seed):
     cfg = replace(BASE, seed=seed, carbon=zone_file("DE", 2024),
                   forecast="learned", policies=("Hourly", "Pausable"))
@@ -191,10 +231,12 @@ if __name__ == "__main__":
     import sys
     plt = setup_matplotlib()
     plt.rcParams["pdf.fonttype"] = 42
-    # Pass figure names (forecasts temporal hardware startnow latency) to redraw only those.
-    chosen = set(sys.argv[1:]) or {"forecasts", "temporal", "hardware", "startnow", "latency"}
+    # Pass figure names (forecasts temporal hardware startnow traces latency)
+    # to redraw only those.
+    chosen = set(sys.argv[1:]) or {"forecasts", "temporal", "hardware", "startnow",
+                                   "traces", "latency"}
     for name, plot in (("forecasts", plot_forecasts), ("temporal", plot_temporal),
                        ("hardware", plot_hardware), ("startnow", plot_startnow),
-                       ("latency", plot_latency)):
+                       ("traces", plot_traces), ("latency", plot_latency)):
         if name in chosen:
             plot(plt)

@@ -1,0 +1,29 @@
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct,transfer_pct,paused_pct
+trace,CA,"Carbon-Min, yesterday",0,Carbon-Min,0,Carbon-Min,2.7476,3.7199,1.9487,67692790.2,64733,0.0,0.0,0.0
+trace,CA,"Carbon-Min, yesterday",0,Carbon-Min,1,Carbon-Min,4.7967,1.5884,1.4093,40375177.1,61824,0.0,0.0,0.0
+trace,CA,"Carbon-Min, yesterday",0,Carbon-Min,2,Carbon-Min,4.0302,13.32,7.5255,84626505.5,47440,0.0,0.0,0.0
+trace,CA,"Carbon-Min, yesterday",0,Carbon-Min,3,Carbon-Min,3.7026,0.0,1.8284,39359999.1,43579,0.0,0.0,0.0
+trace,CA,"Hourly, profile",1,Hourly,0,Hourly,3.5087,3.4403,2.0142,67163067.8,64733,0.0,0.0,0.0
+trace,CA,"Hourly, profile",1,Hourly,1,Hourly,5.8995,1.2487,1.6954,39907499.3,61824,0.0,0.0,0.0
+trace,CA,"Hourly, profile",1,Hourly,2,Hourly,4.1699,10.1918,7.0063,84503357.8,47440,0.0,0.0,0.0
+trace,CA,"Hourly, profile",1,Hourly,3,Hourly,3.9745,0.0,2.0973,39248886.0,43579,0.0,0.0,0.0
+trace,CA,"Hourly, learned",2,Hourly,0,Hourly,3.578,3.3213,2.0641,67114801.6,64733,0.0,0.0,0.0
+trace,CA,"Hourly, learned",2,Hourly,1,Hourly,5.9153,1.1064,1.8211,39900796.1,61824,0.0,0.0,0.0
+trace,CA,"Hourly, learned",2,Hourly,2,Hourly,4.3488,5.7336,3.4981,84345579.8,47440,0.0,0.0,0.0
+trace,CA,"Hourly, learned",2,Hourly,3,Hourly,3.9784,0.0,2.1601,39247257.8,43579,0.0,0.0,0.0
+trace,CA,"Pausable, learned",3,Pausable,0,Pausable,7.9957,2.966,0.8322,64039863.38,64733,0.0,0.0,6.6936
+trace,CA,"Pausable, learned",3,Pausable,1,Pausable,14.5444,0.3542,0.521,36241218.91,61824,0.0,0.0,8.4838
+trace,CA,"Pausable, learned",3,Pausable,2,Pausable,8.0103,8.3537,4.8181,81116854.84,47440,0.0,0.0,15.0675
+trace,CA,"Pausable, learned",3,Pausable,3,Pausable,10.8534,0.0,0.5677,36437250.54,43579,0.0,0.0,12.0425
+trace,CA,"Hourly, perfect",4,Hourly,0,Hourly,4.5854,4.4861,2.166,66413568.9,64733,0.0,0.0,0.0
+trace,CA,"Hourly, perfect",4,Hourly,1,Hourly,6.9634,0.9333,2.0211,39456285.2,61824,0.0,0.0,0.0
+trace,CA,"Hourly, perfect",4,Hourly,2,Hourly,4.8404,5.6155,3.8658,83912114.4,47440,0.0,0.0,0.0
+trace,CA,"Hourly, perfect",4,Hourly,3,Hourly,5.0029,0.0,2.8655,38828548.7,43579,0.0,0.0,0.0
+trace,CA,"Pausable, perfect",5,Pausable,0,Pausable,9.2059,2.1921,0.7763,63197516.09,64733,0.0,0.0,6.7323
+trace,CA,"Pausable, perfect",5,Pausable,1,Pausable,15.4784,0.3526,0.5514,35845122.0,61824,0.0,0.0,8.5711
+trace,CA,"Pausable, perfect",5,Pausable,2,Pausable,8.3252,8.1303,4.7916,80839156.15,47440,0.0,0.0,15.2825
+trace,CA,"Pausable, perfect",5,Pausable,3,Pausable,11.5189,0.0,0.6802,36165200.61,43579,0.0,0.0,11.8153
+trace,CA,"Pausable, learned, slack = real wait",6,Pausable,0,Pausable,0.2128,5.1998,0.6088,69344510.31,64733,0.0,0.0,0.3692
+trace,CA,"Pausable, learned, slack = real wait",6,Pausable,1,Pausable,0.4938,2.5039,0.2401,41903927.31,61824,0.0,0.0,0.4513
+trace,CA,"Pausable, learned, slack = real wait",6,Pausable,2,Pausable,1.152,15.411,3.3983,87969141.61,47440,0.0,0.0,0.3668
+trace,CA,"Pausable, learned, slack = real wait",6,Pausable,3,Pausable,0.9847,1.23,0.2171,40456273.18,43579,0.0,0.0,1.2277

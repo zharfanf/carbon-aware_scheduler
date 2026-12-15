@@ -1,0 +1,16 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+movable,Europe,0% movable,0,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,0% movable,0,,space,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,0% movable,0,,both,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,25% movable,25,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,25% movable,25,,space,5,15.061,0.183,1.208,0.04,5.889,0.069,6.847,0.087,0.927,0.017,0.0,0.0
+movable,Europe,25% movable,25,,both,5,16.575,0.178,1.7,0.074,8.177,0.038,7.708,0.085,1.062,0.021,0.0,0.0
+movable,Europe,50% movable,50,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,50% movable,50,,space,5,22.856,0.169,0.978,0.061,3.836,0.037,13.004,0.099,1.981,0.02,0.0,0.0
+movable,Europe,50% movable,50,,both,5,25.614,0.22,1.909,0.104,8.594,0.051,14.719,0.118,2.348,0.015,0.0,0.0
+movable,Europe,75% movable,75,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,75% movable,75,,space,5,28.871,0.102,1.041,0.048,1.888,0.025,18.161,0.106,3.057,0.006,0.0,0.0
+movable,Europe,75% movable,75,,both,5,32.512,0.104,2.252,0.136,9.052,0.05,20.433,0.106,3.765,0.01,0.0,0.0
+movable,Europe,100% movable,100,,home,5,5.792,0.102,1.973,0.063,8.171,0.04,0.0,0.0,0.0,0.0,0.0,0.0
+movable,Europe,100% movable,100,,space,5,32.713,0.124,1.258,0.038,0.474,0.006,22.512,0.098,4.047,0.022,0.0,0.0
+movable,Europe,100% movable,100,,both,5,37.595,0.182,2.525,0.118,9.646,0.049,25.004,0.109,5.26,0.02,0.0,0.0

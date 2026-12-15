@@ -72,6 +72,43 @@ D.~Schweisgut, A.~Benoit, Y.~Robert, and H.~Meyerhenke, ``Carbon-aware workflow
   of the 54th International Conference on Parallel Processing}, 2025, pp.
   627--637.
 
+\bibitem{hanafy2023carbonscaler}
+W.~A. Hanafy, Q.~Liang, N.~Bashir, D.~Irwin, and P.~Shenoy, ``{CarbonScaler}:
+  Leveraging cloud workload elasticity for optimizing carbon-efficiency,''
+  \emph{Proceedings of the ACM on Measurement and Analysis of Computing
+  Systems}, vol.~7, no.~3, 2023.
+
+\bibitem{thiede2023carboncontainers}
+J.~Thiede, N.~Bashir, D.~Irwin, and P.~Shenoy, ``Carbon containers: A
+  system-level facility for managing application-level carbon emissions,'' in
+  \emph{Proceedings of the ACM Symposium on Cloud Computing (SoCC)}, 2023.
+
+\bibitem{souza2023ecovisor}
+A.~Souza, N.~Bashir, J.~Murillo, W.~Hanafy, Q.~Liang, D.~Irwin, and P.~Shenoy,
+  ``Ecovisor: A virtual energy system for carbon-efficient applications,'' in
+  \emph{Proceedings of the 28th ACM International Conference on Architectural
+  Support for Programming Languages and Operating Systems (ASPLOS)}, 2023, pp.
+  252--265.
+
+\bibitem{hanafy2024gaia}
+W.~A. Hanafy, Q.~Liang, N.~Bashir, A.~Souza, D.~Irwin, and P.~Shenoy, ``Going
+  green for less green: Optimizing the cost of reducing cloud carbon
+  emissions,'' in \emph{Proceedings of the 29th ACM International Conference on
+  Architectural Support for Programming Languages and Operating Systems
+  (ASPLOS)}, 2024.
+
+\bibitem{hanafy2025carbonflex}
+W.~A. Hanafy, L.~Wu, D.~Irwin, and P.~Shenoy, ``{CarbonFlex}: Enabling
+  carbon-aware provisioning and scheduling for cloud clusters,''
+  arXiv:2505.18357, 2025.
+
+\bibitem{acun2023carbonexplorer}
+B.~Acun, B.~Lee, F.~Kazhamiaka, K.~Maeng, U.~Gupta, M.~Chakkaravarthy,
+  D.~Brooks, and C.-J. Wu, ``Carbon explorer: A holistic framework for
+  designing carbon aware datacenters,'' in \emph{Proceedings of the 28th ACM
+  International Conference on Architectural Support for Programming Languages
+  and Operating Systems (ASPLOS)}, 2023, pp. 118--132.
+
 \bibitem{electricitymaps}
 \BIBentryALTinterwordspacing
 {Electricity Maps}, ``Electricity maps data portal.'' [Online]. Available:
@@ -99,5 +136,17 @@ D.~G. Feitelson, D.~Tsafrir, and D.~Krakov, ``Experience with using the
 {Parallel Workloads Archive}, ``{HPC2N} workload log.'' [Online]. Available:
   \url{https://www.cs.huji.ac.il/labs/parallel/workload/l_hpc2n/index.html}
 \BIBentrySTDinterwordspacing
+
+\bibitem{pikiplex}
+\BIBentryALTinterwordspacing
+------, ``{PIK IPLEX} workload log,'' potsdam Institute for Climate Impact
+  Research, April 2009 to July 2012. [Online]. Available:
+  \url{https://www.cs.huji.ac.il/labs/parallel/workload/l_pik_iplex/index.html}
+\BIBentrySTDinterwordspacing
+
+\bibitem{silerevans2012marginal}
+K.~Siler-Evans, I.~L. Azevedo, and M.~G. Morgan, ``Marginal emissions factors
+  for the {U.S.} electricity system,'' \emph{Environmental Science \&
+  Technology}, vol.~46, no.~9, pp. 4742--4748, 2012.
 
 \end{thebibliography}

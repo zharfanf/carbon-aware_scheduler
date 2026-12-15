@@ -1,0 +1,11 @@
+zone,policy,type,share_of_fifo_emissions_pct,saving_pct,saved_g_share_pct,miss_pct
+DE,Hourly,DataAnalytics,23.8,17.87,78.32,0.356
+DE,Hourly,IoT,11.44,0.428,0.9,2.087
+DE,Hourly,ML,24.47,-0.421,-1.9,0.0
+DE,Hourly,Multimedia,12.77,14.125,33.22,0.069
+DE,Hourly,Web,27.52,-2.08,-10.54,8.041
+DE,Pausable,DataAnalytics,23.8,17.668,79.76,0.174
+DE,Pausable,IoT,11.44,0.675,1.46,0.968
+DE,Pausable,ML,24.47,-1.767,-8.2,0.0
+DE,Pausable,Multimedia,12.77,12.982,31.45,0.003
+DE,Pausable,Web,27.52,-0.857,-4.47,3.718

@@ -1,0 +1,8 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+trace,DE,"Carbon-Min, yesterday",0,Carbon-Min,Carbon-Min,4,1.898,1.07,4.421,5.93,3.017,2.877,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Hourly, profile",1,Hourly,Hourly,4,3.873,0.845,3.108,4.993,3.087,2.55,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Hourly, learned",2,Hourly,Hourly,4,4.104,0.597,3.217,4.85,3.203,2.578,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Pausable, learned",3,Pausable,Pausable,4,6.35,1.02,2.239,3.449,1.806,1.42,0.0,0.0,0.0,0.0,9.813,3.384
+trace,DE,"Hourly, perfect",4,Hourly,Hourly,4,6.286,1.273,3.241,4.556,3.129,2.069,0.0,0.0,0.0,0.0,0.0,0.0
+trace,DE,"Pausable, perfect",5,Pausable,Pausable,4,8.657,1.086,2.856,3.976,2.123,2.151,0.0,0.0,0.0,0.0,9.929,3.498
+trace,DE,"Pausable, learned, slack = real wait",6,Pausable,Pausable,4,0.556,0.412,4.475,3.526,0.441,0.233,0.0,0.0,0.0,0.0,0.466,0.164

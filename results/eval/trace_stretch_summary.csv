@@ -1,0 +1,13 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+trace_stretch,DE,"Pausable, learned, 1.5x",1.5,Pausable,Pausable,4,2.647,1.347,10.656,2.882,1.344,0.548,0.0,0.0,0.0,0.0,14.734,4.262
+trace_stretch,DE,"Pausable, learned, 3x",3,Pausable,Pausable,4,8.905,4.134,4.011,2.016,3.638,0.444,0.0,0.0,0.0,0.0,19.28,4.788
+trace_stretch,DE,"Pausable, learned, 4x",4,Pausable,Pausable,4,9.967,4.414,2.953,1.949,4.89,0.27,0.0,0.0,0.0,0.0,20.842,5.194
+trace_stretch,FR,"Pausable, learned, 1.5x",1.5,Pausable,Pausable,4,2.048,0.765,9.895,2.589,1.453,0.73,0.0,0.0,0.0,0.0,14.916,2.479
+trace_stretch,FR,"Pausable, learned, 3x",3,Pausable,Pausable,4,5.564,1.401,2.966,1.928,3.263,0.865,0.0,0.0,0.0,0.0,18.932,3.553
+trace_stretch,FR,"Pausable, learned, 4x",4,Pausable,Pausable,4,6.505,1.416,1.922,1.366,4.232,0.877,0.0,0.0,0.0,0.0,20.423,3.692
+trace_stretch,GB,"Pausable, learned, 1.5x",1.5,Pausable,Pausable,4,4.055,1.256,9.877,2.377,1.316,0.595,0.0,0.0,0.0,0.0,17.141,4.724
+trace_stretch,GB,"Pausable, learned, 3x",3,Pausable,Pausable,4,11.085,2.004,3.074,1.954,3.422,0.863,0.0,0.0,0.0,0.0,20.704,4.441
+trace_stretch,GB,"Pausable, learned, 4x",4,Pausable,Pausable,4,12.838,1.625,2.063,1.846,4.525,0.847,0.0,0.0,0.0,0.0,21.747,4.373
+trace_stretch,CA,"Pausable, learned, 1.5x",1.5,Pausable,Pausable,4,4.998,1.159,9.683,3.26,1.201,0.642,0.0,0.0,0.0,0.0,15.503,2.57
+trace_stretch,CA,"Pausable, learned, 3x",3,Pausable,Pausable,4,16.644,2.774,3.187,1.724,2.963,0.765,0.0,0.0,0.0,0.0,21.23,2.66
+trace_stretch,CA,"Pausable, learned, 4x",4,Pausable,Pausable,4,18.291,3.143,2.497,1.723,4.141,0.703,0.0,0.0,0.0,0.0,23.113,2.718

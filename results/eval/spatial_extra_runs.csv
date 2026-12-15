@@ -1,0 +1,41 @@
+experiment,zone,setting,x,series,seed,policy,saving_pct,miss_pct,avg_delay_h,emissions_g,jobs,moved_pct,transfer_pct,paused_pct
+spatial_extra,Europe,"learned, 5%",0,,0,home,6.6056,1.8026,6.9393,6715671.0,108900,0.0,0.0,0.0
+spatial_extra,Europe,"learned, 5%",0,,0,both,38.9056,1.8916,8.87,4393091.05,108900,25.6281,5.4088,0.0
+spatial_extra,Europe,"learned, 5%",0,,1,home,6.7009,1.7126,7.0447,6707860.1,108900,0.0,0.0,0.0
+spatial_extra,Europe,"learned, 5%",0,,1,both,39.2345,1.7291,9.0488,4368811.75,108900,25.8347,5.4373,0.0
+spatial_extra,Europe,"learned, 5%",0,,2,home,6.6538,1.798,6.977,6706269.7,108900,0.0,0.0,0.0
+spatial_extra,Europe,"learned, 5%",0,,2,both,38.9971,1.7337,8.9212,4382633.89,108900,25.6529,5.4063,0.0
+spatial_extra,Europe,"learned, 5%",0,,3,home,6.7088,1.7429,7.0227,6713549.0,108900,0.0,0.0,0.0
+spatial_extra,Europe,"learned, 5%",0,,3,both,38.9596,1.7163,8.9829,4392671.75,108900,25.7971,5.4135,0.0
+spatial_extra,Europe,"learned, 5%",0,,4,home,6.6409,1.6657,6.9958,6725334.4,108900,0.0,0.0,0.0
+spatial_extra,Europe,"learned, 5%",0,,4,both,38.9225,1.7089,8.9117,4399853.65,108900,25.8301,5.4148,0.0
+spatial_extra,Europe,"learned, pausing, 5%",1,,0,home,6.4978,0.7695,6.5652,6723423.22,108900,0.0,0.0,8.6648
+spatial_extra,Europe,"learned, pausing, 5%",1,,0,both,39.429,2.2057,9.1939,4355451.29,108900,26.2351,5.5221,10.8136
+spatial_extra,Europe,"learned, pausing, 5%",1,,1,home,6.6156,0.697,6.6917,6713988.21,108900,0.0,0.0,8.7998
+spatial_extra,Europe,"learned, pausing, 5%",1,,1,both,39.8519,2.0266,9.3097,4324423.86,108900,26.4711,5.5716,10.5372
+spatial_extra,Europe,"learned, pausing, 5%",1,,2,home,6.5515,0.741,6.6261,6713624.18,108900,0.0,0.0,8.573
+spatial_extra,Europe,"learned, pausing, 5%",1,,2,both,39.6937,2.0533,9.2861,4332587.6,108900,26.3196,5.551,10.5124
+spatial_extra,Europe,"learned, pausing, 5%",1,,3,home,6.6552,0.7062,6.6553,6717411.85,108900,0.0,0.0,8.7337
+spatial_extra,Europe,"learned, pausing, 5%",1,,3,both,39.5952,2.0744,9.3263,4346934.81,108900,26.3306,5.5283,10.7383
+spatial_extra,Europe,"learned, pausing, 5%",1,,4,home,6.57,0.64,6.6413,6730437.02,108900,0.0,0.0,8.6749
+spatial_extra,Europe,"learned, pausing, 5%",1,,4,both,39.5911,2.0294,9.2199,4351689.63,108900,26.3756,5.5499,10.7484
+spatial_extra,Europe,"learned, from Mar",2,,0,home,7.1527,1.7522,7.0687,5399469.4,91200,0.0,0.0,0.0
+spatial_extra,Europe,"learned, from Mar",2,,0,both,38.9729,2.58,9.4211,3548991.24,91200,25.0208,5.3594,0.0
+spatial_extra,Europe,"learned, from Mar",2,,1,home,7.1335,1.8103,7.1494,5393629.0,91200,0.0,0.0,0.0
+spatial_extra,Europe,"learned, from Mar",2,,1,both,39.0178,2.3564,9.5334,3541808.03,91200,25.2917,5.4379,0.0
+spatial_extra,Europe,"learned, from Mar",2,,2,home,7.1441,1.8213,7.0557,5391961.3,91200,0.0,0.0,0.0
+spatial_extra,Europe,"learned, from Mar",2,,2,both,38.9172,2.4572,9.4887,3546956.09,91200,25.148,5.3891,0.0
+spatial_extra,Europe,"learned, from Mar",2,,3,home,7.2501,1.852,7.0794,5402465.8,91200,0.0,0.0,0.0
+spatial_extra,Europe,"learned, from Mar",2,,3,both,38.8904,2.4846,9.5076,3559491.1,91200,25.1031,5.3652,0.0
+spatial_extra,Europe,"learned, from Mar",2,,4,home,7.0768,1.7544,7.1034,5400848.9,91200,0.0,0.0,0.0
+spatial_extra,Europe,"learned, from Mar",2,,4,both,38.975,2.4846,9.5366,3546876.38,91200,25.2588,5.412,0.0
+spatial_extra,Europe,"weather, from Mar",3,,0,home,7.7427,1.7971,7.227,5365160.6,91200,0.0,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,0,both,39.0491,2.5855,9.4722,3544555.44,91200,25.0373,5.367,0.0
+spatial_extra,Europe,"weather, from Mar",3,,1,home,7.7524,1.7686,7.2539,5357683.1,91200,0.0,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,1,both,39.1065,2.5121,9.588,3536654.44,91200,25.1338,5.4275,0.0
+spatial_extra,Europe,"weather, from Mar",3,,2,home,7.7591,1.682,7.1649,5356245.6,91200,0.0,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,2,both,38.9929,2.3618,9.5109,3542562.43,91200,24.9978,5.3838,0.0
+spatial_extra,Europe,"weather, from Mar",3,,3,home,7.9079,1.7993,7.2161,5364152.7,91200,0.0,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,3,both,39.0176,2.5592,9.5554,3552085.15,91200,24.9671,5.3695,0.0
+spatial_extra,Europe,"weather, from Mar",3,,4,home,7.6882,1.75,7.2156,5365312.6,91200,0.0,0.0,0.0
+spatial_extra,Europe,"weather, from Mar",3,,4,both,39.1017,2.5154,9.5516,3539507.89,91200,25.17,5.4305,0.0

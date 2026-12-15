@@ -55,9 +55,11 @@ def read_swf(path):
                 if sep:
                     header.setdefault(key.strip(), value.strip())
                 continue
-            fields = [float(x) for x in line.split()]
-            if len(fields) >= 11 and fields[RUN] > 0:
-                records.append(fields)
+            fields = line.split()
+            if len(fields) >= 11 and float(fields[RUN]) > 0:
+                # Only the first 11 columns are used; tuples keep large logs
+                # (PIK-IPLEX: 717,000 jobs) small in each worker process.
+                records.append(tuple(float(x) for x in fields[:STATUS + 1]))
     if "UnixStartTime" not in header:
         raise ValueError(f"{path}: no UnixStartTime in the SWF header")
     return header, records

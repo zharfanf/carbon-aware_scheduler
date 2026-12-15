@@ -25,25 +25,28 @@ Minneapolis, USA \\
 
 \begin{abstract}
 Carbon-aware schedulers can lower modeled operating emissions by delaying
-flexible jobs or routing them to cleaner electricity grids. Their benefits
-depend on deadline slack, forecast accuracy, transfer costs, and the hardware
-available at each destination. We evaluate online scheduling policies in an
-hourly simulator using 2023 and 2024 grid carbon data, synthetic workloads,
-and an HPC cluster trace. On the 2024 synthetic workload, hourly replanning
-with a learned forecast and pause and resume saves 5.3--11.9\% relative to local
-FIFO, with 0.3--1.5\% of deadlines missed across four regions. Adding weather
-forecasts to the learned carbon forecast lowers its day-ahead error by about a
-quarter in Germany and Great Britain, and a start-now rule that defers a job
-only for a forecast gain of at least 5\% reduces start delay and deadline
-misses without lowering average savings. Joint temporal
-and spatial shifting across Germany, France, and Great Britain saves 37.6\%,
-with 2.5\% of deadlines missed, under the reference transfer model. On the HPC
-trace, joint shifting with pausing saves 51.5\%, with 10.0\% of deadlines
-missed. In a separate Germany--France sensitivity experiment, placing the
-same faster hardware in France instead of Germany reduces modeled emissions
-by 10.8\% under carbon-aware routing. These results quantify how grid
-selection, scheduling flexibility, and hardware placement jointly affect
-the emissions and deadline tradeoff.
+flexible jobs or routing them to cleaner electricity grids, but reported
+savings depend heavily on how the scheduler is evaluated. We evaluate
+online temporal and spatial scheduling policies in an hourly simulator under
+realistic conditions: local arrival times, forecasts that existed at decision
+time, and late jobs that still run and are charged. We use 2024 grid carbon
+data with 2023 as a holdout, synthetic workloads, and two real HPC job logs
+from Sweden and Germany, and compare every policy with an offline
+linear-programming bound. Naive evaluation overstates savings by
+1.7--2.5$\times$. Under realistic conditions, hourly replanning with a
+learned forecast and pause and resume saves 5.3--11.9\% relative to local
+FIFO on the synthetic workload, with 0.3--1.5\% of deadlines missed, and
+reaches 52--81\% of the offline bound; most of the remaining gap is forecast
+error. Weather forecasts lower day-ahead forecast error by about a quarter
+in Germany and Great Britain, and deferring a job only for a forecast gain
+of at least 5\% removes 1.4 hours of mean start delay on synthetic jobs
+without lowering savings, in both 2024 and 2023; on real jobs it trades
+about a point of savings for a point fewer deadline misses. On the real job logs, pause and resume adds
+2.5--7.0 points to the attainable savings. Joint temporal and spatial
+shifting across Germany, France, and Great Britain saves 37.6\% of
+synthetic and, with pausing, 51.5--56.2\% of real-job emissions, but most
+of the synthetic gain comes from routing alone, without waiting. Placing the same faster
+hardware in France instead of Germany reduces modeled emissions by 10.8\%.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -83,13 +86,42 @@ and temporal shifting can lower modeled operating emissions relative to
 local FIFO, with the size of the gain and its deadline cost depending on
 transfer overhead and the placement of faster hardware.
 
-Our goal is to quantify the emissions saved and the delay and deadline
-misses incurred by each scheduling policy. We vary slack and forecast
-quality to study when waiting pays, then use the same synthetic workloads
-and an HPC trace to compare time-only and joint shifting. In the hardware
-experiment, we swap two profiles across regions and compare carbon-aware
-routing with carbon-blind earliest-finish routing. Both policies use the
-same regional hardware, transfer costs, and workloads within each scenario.
+The individual mechanisms we study, deferral, pause and resume, forecasting,
+and routing to cleaner regions, have been proposed
+before~\cite{wiesner2021,radovanovic2022,sukprasert2024,maji2022carboncast}.
+Our contribution is an evaluation that holds them to the same realistic
+conditions and reports emissions together with the service cost. Jobs
+arrive in local time, policies see only forecasts that existed when they
+decided, missed jobs still run and are charged, and every configuration is
+compared with paired seeds, an offline optimum, a holdout year, and two
+real HPC job logs. Under these conditions we find:
+\begin{itemize}
+  \item \emph{Naive evaluation overstates savings.} Using UTC arrival
+    times, a perfect forecast, and dropping missed jobs inflates Carbon-Min's
+    savings by 1.7--2.5$\times$ across four regions (Section~\ref{sec:method}).
+  \item \emph{The remaining gap is mostly forecast error.} The best online
+    policy reaches 52--81\% of an offline linear-programming bound, and with a
+    perfect forecast the gap shrinks to 0.9--2.6 points. Weather inputs cut
+    day-ahead forecast error by about a quarter in Germany and Great Britain
+    and recover part of the gap.
+  \item \emph{Much of the delay cost buys nothing.} Deferring only when the
+    forecast promises at least a 5\% gain removes 1.4 hours of mean start
+    delay and lowers deadline misses without lowering savings on synthetic
+    jobs, and raises savings by 1 point when jobs can also move. On real
+    jobs, which are longer, it instead trades 0.9 points of savings for 1.0
+    point fewer missed deadlines.
+  \item \emph{Most of the spatial gain needs no waiting.} Routing jobs to a
+    cleaner region and starting them immediately saves 32.7\% in Europe,
+    against 37.6\% for joint shifting, with under 0.5 rather than 9.6 hours of
+    mean start delay. If only half the flexible jobs may leave their home
+    region, routing still captures nearly two thirds of the gain.
+  \item \emph{Real jobs need pause and resume.} On two HPC logs, pausing
+    raises the offline bound by 2.5--7.0 points, against 0.1 for synthetic
+    jobs, and Pausable with the learned forecast beats the bound without
+    pausing in four of the eight log--region pairs.
+  \item \emph{Hardware placement matters for a fixed fleet.} Swapping which
+    region holds the faster hardware changes modeled emissions by 10.8\%.
+\end{itemize}
 
 \section{Related Work}
 Wiesner \emph{et al.} study how delay tolerance and grid variation determine
@@ -116,6 +148,30 @@ routing policies under the same capacity and transfer constraints. Swapping
 the same hardware profiles across grids holds the fleet fixed and tests
 whether the placement of faster resources changes the tradeoff.
 
+A second line of work changes how much a job runs rather than only when or
+where. CarbonScaler scales elastic jobs up in clean hours and down in dirty
+ones~\cite{hanafy2023carbonscaler}. Carbon Containers combine fine-grained power
+management with resource deflation and migration, and suspend an application only as a
+last resort~\cite{thiede2023carboncontainers}, and Ecovisor exposes grid
+carbon intensity, server power, and batteries to applications through a
+virtual energy system~\cite{souza2023ecovisor}. GAIA adds monetary cost as a
+third objective for cloud batch scheduling across on-demand, reserved, and
+spot instances~\cite{hanafy2024gaia}, and CarbonFlex jointly provisions and
+schedules cloud clusters, reporting results within a few percent of an
+oracle~\cite{hanafy2025carbonflex}. At the facility level, Carbon Explorer
+weighs renewable capacity, batteries, and workload shifting against their
+embodied carbon~\cite{acun2023carbonexplorer}. Our pause-and-resume policy is
+the simplest form of the suspend-resume mechanism these systems build on;
+we do not model elastic scaling or energy storage.
+
+These systems differ in mechanism, but their reported savings depend on the
+same evaluation choices: the arrival model, what the scheduler is allowed
+to know about the future, how late or unfinished work is charged, and what
+the savings are compared with. Our goal is to measure how much those choices
+matter and to report emissions, delay, and deadline misses side by side
+for a common set of policies, with an offline bound computed on the same
+jobs and grid data.
+
 \section{System Model and Policies}
 \subsection{Jobs, capacity, and emissions}
 The simulator separates workload description from dispatch. The synthetic
@@ -130,7 +186,7 @@ decide whether to start, defer, or route the job (Fig.~\ref{fig:system}).
                     text width=22mm, inner sep=2pt, minimum height=10mm},
       stage/.style={input, text width=40mm, fill=black!5},
       flow/.style={-{Latex[length=1.6mm]}, semithick}]
-    \node[input] (jobs) at (-27mm,0) {Synthetic jobs\\or HPC2N replay};
+    \node[input] (jobs) at (-27mm,0) {Synthetic jobs\\or HPC log replay};
     \node[input] (forecast) at (0,0) {Regional carbon\\forecasts};
     \node[input] (resources) at (27mm,0) {Hardware and\\transfer model};
     \node[stage] (scheduler) at (0,-16mm) {\textbf{Scheduler}\\
@@ -240,13 +296,19 @@ and temperature (early March for both in Great Britain), so scheduling
 experiments with the weather-informed forecast cover March~1 through
 December~29, 2024.
 
-The HPC2N replay uses the Parallel Workloads Archive~\cite{feitelson2014,hpc2n}.
-We preserve the local weekday and hour, recorded runtime, and processor
-demand subject to the simulator's core limit. Replay rounds runtime up to
-whole hours and uses 360 simulated cores to mitigate the resulting load
-increase. Because the trace lacks completion deadlines, the simulator
-derives them using an assumed maximum slowdown or observed queue wait.
-Headline trace results average four replay periods.
+We replay two real job logs from the Parallel Workloads
+Archive~\cite{feitelson2014}. HPC2N is a 240-processor cluster at
+Ume\aa{} University, Sweden, logged from 2002 to 2006~\cite{hpc2n}. PIK
+IPLEX is a 2,560-core cluster at the Potsdam Institute for Climate Impact
+Research, Germany, logged from 2009 to 2012, with about 600 jobs per
+day~\cite{pikiplex}. We start the PIK replay on September~1, 2009, after the
+system's ramp-up months. We preserve each job's local weekday and hour,
+recorded runtime, and processor demand subject to the simulator's core
+limit. Replay rounds runtime up to whole hours, so we give each cluster
+1.5 times its real core count (360 and 3,840 cores); both then keep about a
+third of their cores busy. Because the logs lack completion deadlines, the
+simulator derives them using an assumed maximum slowdown of two or the
+observed queue wait. Headline trace results average four replay periods.
 
 \subsection{Metrics and hardware control}
 We report total modeled CO$_2$, percentage saved relative to local FIFO
@@ -265,6 +327,22 @@ The paired ablations compare each change with its corresponding baseline
 using the same job arrivals and carbon data. Forecast-driven policies see
 only the information available at scheduling time, with perfect foresight
 reported separately as a reference.
+
+\subsection{Why the evaluation conditions matter}
+\label{sec:method}
+Three simplifications are easy to make in a scheduling simulator: drawing
+arrivals in UTC rather than local time, giving the policy the actual future
+carbon intensity, and dropping jobs that miss their deadline so that they
+contribute no emissions. Together they inflate the measured savings.
+Carbon-Min saves 6.8\%, 7.4\%, 10.3\%, and 18.4\% in Germany, France, Great
+Britain, and California under all three, but 4.1\%, 3.0\%, 5.7\%, and 10.5\%
+once arrivals follow local time, the policy uses yesterday's carbon
+intensity as its forecast, and late jobs run and are charged, which is
+1.7--2.5$\times$ less. Counting late jobs alone more than halves the
+measured savings in the three European regions. The naive setup also ends
+each job's slack at local midnight, which works in the other direction
+and hides some savings; the realistic setup removes this cutoff as well.
+All results below use the realistic conditions.
 
 \section{Results}
 \subsection{Forecast accuracy before scheduling}
@@ -300,6 +378,14 @@ saves 6.5\% against 6.0\%. The gain is 0.2 percentage points in France and
 negligible in California. Deadline misses are unchanged. France's
 remaining 3-point gap to perfect foresight is therefore not explained by
 weather.
+
+On March to December 2023 the weather-informed forecast raises Hourly's
+savings by 0.51 percentage points [0.30, 0.72] in the pooled paired test,
+close to the 2024 effect of 0.47, again mostly in Great Britain (8.1\% to
+9.2\%). It also raises deadline misses by 0.12 points [0.04, 0.20]. The
+weather archive holds only the latest forecast run for 2023, so this
+holdout uses near-observed weather rather than day-ahead forecasts and is
+an optimistic check of direction, not of size.
 
 \begin{figure*}[!t]
   \centering
@@ -350,6 +436,8 @@ Hourly with a perfect forecast comes within 0.9--2.6 points of the bound.
 Allowing the bound to pause adds only 0.1 points for synthetic jobs. On the
 HPC2N replay the bound saves 5.4--8.5\% without pausing and 7.9--13.2\%
 with it, so preemption is worth 2.5--5.4 points for the longer trace jobs.
+On the PIK replay the corresponding figures are 5.2--8.2\%, 8.4--13.0\%,
+and 3.2--7.0 points (Table~\ref{tab:traces}).
 
 \begin{figure*}[!t]
   \centering
@@ -400,6 +488,13 @@ Larger thresholds keep reducing delay but give up savings in Europe; at
 $g=20\%$, Hourly saves 2.0\% in France instead of 5.6\%. In California,
 savings remain above the $g=0$ level at every threshold tested.
 
+Because the 5\% threshold was chosen on 2024 data, we repeated the
+experiment on the 2023 holdout. The paired effect for Hourly is nearly
+identical: savings change by $+0.25$ percentage points [0.07, 0.43],
+deadline misses by $-0.54$ points [$-0.61$, $-0.48$], and mean start delay
+by $-1.46$ hours [$-1.75$, $-1.18$], compared with $+0.17$, $-0.43$, and
+$-1.43$ in 2024.
+
 In the Germany latency experiment (Fig.~\ref{fig:latency-cdf}), the 5\%
 rule lowers Pausable's 90th and 95th percentiles from 30 and 41 hours to 28
 and 34 hours. The rule shortens the tail, but most of it remains because
@@ -422,7 +517,23 @@ The temporal comparisons pool five seeds across four regions. The spatial
 comparison uses five seeds for Germany, France, and Great Britain.
 Table~\ref{tab:ablation} reports the mean difference and a 95\% paired
 confidence interval for each metric. The pooled intervals are indicative
-because regions evaluated with the same seed share synthetic workloads.
+because regions evaluated with the same seed share synthetic workloads and
+because seeds vary only the workload, not the grid.
+
+To capture week-to-week variation in the grid, we also compute per-region
+95\% intervals with a paired block bootstrap over weekly blocks (2,000
+resamples, five seeds pooled within each week). For Pausable with the
+learned forecast, the intervals on savings relative to FIFO are about
+$\pm 1$ percentage point: 4.3--6.3\% in Germany, 4.7--6.4\% in France,
+9.1--11.5\% in Great Britain, and 10.8--13.0\% in California, an order of
+magnitude wider than the seed-to-seed standard deviation. Paired
+differences between policies remain tight because both policies see the
+same weeks. Enabling pausing changes savings by $-0.16$ [$-0.22$, $-0.10$],
+$-0.10$ [$-0.20$, $-0.00$], $+0.11$ [$-0.00$, $+0.23$], and $+0.10$
+[0.03, 0.17] points in Germany, France, Great Britain, and California, and
+lowers deadline misses in every region, by 0.5 to 1.8 points. The near-zero
+pooled effect in Table~\ref{tab:ablation} therefore hides small effects of
+opposite sign in different regions.
 
 \begin{table*}[t]
   \centering
@@ -483,6 +594,30 @@ European regions and 48.5\% for Poland and Norway alone, with 2.7\% and
 1.8\% missed deadlines. The size of the spatial gain therefore depends
 mainly on how different the candidate grids are.
 
+These savings assume every flexible job may run in any region. Data
+residency, licensing, or data gravity often prevents that, so we repeated
+the Europe experiment allowing only a random share of flexible jobs to
+move; the rest stay in their home region but may still wait for cleaner
+hours. With 25\%, 50\%, 75\%, and 100\% of flexible jobs movable, joint
+shifting saves 16.6\%, 25.6\%, 32.5\%, and 37.6\%, and routing without
+waiting saves 15.1\%, 22.9\%, 28.9\%, and 32.7\%, against 5.8\% for time
+shifting alone. The gain is concave in the movable share: half of the jobs
+deliver nearly two thirds of the spatial gain. The share of jobs that
+actually move grows more slowly than the movable share (7.7\%, 14.7\%,
+20.4\%, and 25.0\% for joint shifting), consistent with movable jobs
+competing for the cleaner regions' spare cores. Deadline misses do not rise as the
+movable share shrinks (1.0--1.3\% without waiting, 1.7--2.5\% for joint
+shifting).
+
+The start-now rule and the weather-informed forecast also carry over to
+spatial routing. With a 5\% threshold, joint shifting with the learned
+forecast saves 0.96 percentage points more [0.91, 1.02], misses 0.70
+points fewer deadlines [$-0.78$, $-0.63$], and lowers mean start delay by
+0.5 hours, a larger savings gain than in single-region scheduling. The
+weather-informed forecast adds 0.62 points for time shifting alone but
+only 0.10 for joint shifting (March to December), because the choice of
+region matters far more than the choice of hour once jobs can move.
+
 \begin{figure*}[!t]
   \centering
   \includegraphics[width=\textwidth]{fig_spatial.pdf}
@@ -498,6 +633,76 @@ misses. Adding pause and resume raises savings to 51.5\% and lowers the
 miss rate to 10.0\%. Fig.~\ref{fig:trace-spatial} shows both metrics for
 each mode. The trace shows that large modeled spatial savings can coexist
 with greater deadline pressure than time shifting alone.
+
+Table~\ref{tab:traces} and Fig.~\ref{fig:traces} repeat the trace experiments
+on the PIK log. The
+ordering of policies is the same on both logs. Pausable with the learned
+forecast is the best online policy, saving 7.6\% on average against 6.8\%
+on HPC2N. Pausing adds 3.4 percentage points over Hourly on PIK
+[2.3, 4.5], more than the 2.4 points a perfect forecast would add, and 1.7
+points on HPC2N [0.9, 2.5]. Deadline misses are lower on PIK for every policy, including
+the offline bound (0.5\% against 2.9\%), because HPC2N is congested enough
+that some of its jobs cannot meet their deadlines in any schedule. Joint
+spatial and temporal shifting with pausing saves 56.2\% on PIK while moving
+13.5\% of jobs, against 24.8\% on HPC2N. One assumption does not transfer:
+PIK jobs waited little in the real queue, so using the observed wait as
+slack leaves Pausable only 1.0\% savings, against 6.8\% on HPC2N. Results
+that rely on observed queue waits therefore depend on how busy the
+original system was.
+
+The stretch-based deadlines are an assumption, so we varied the maximum
+slowdown on HPC2N. Averaged over the four regions, Pausable with the
+learned forecast saves 3.4\%, 6.8\%, 10.5\%, and 11.9\% when jobs may
+finish within 1.5, 2, 3, and 4 times their runtime, and misses 10.0\%,
+5.6\%, 3.3\%, and 2.4\% of deadlines. Absolute trace savings therefore
+scale with the assumed flexibility, and we report the 2$\times$ setting as
+a reference point rather than a prediction.
+
+On HPC2N the two forecast and deferral refinements behave differently than
+on synthetic jobs. The weather-informed forecast raises Pausable's savings
+by 0.49 percentage points [0.26, 0.71] without changing deadline misses,
+or by 0.46 [0.19, 0.74] when the first quarter, which lacks archived
+day-ahead weather runs, is excluded. The 5\% start-now rule, however,
+lowers savings by 0.93 points [$-1.23$, $-0.63$] while cutting misses by 1.03
+points and mean start delay by 0.56 hours. A likely reason is that trace
+jobs run for many hours, so a 5\% difference over a whole run is a larger
+absolute gain than for short synthetic jobs, and forgoing it costs more. The threshold is
+best treated as a tunable trade-off between savings and deadlines rather
+than a free improvement.
+
+\begin{table}[t]
+  \centering
+  \caption{Real-job replays: CO$_2$ saved relative to FIFO / deadlines missed
+  (\%), averaged over four regions and four replay periods. The spatial rows
+  use Germany, France, and Great Britain with pausing.}
+  \label{tab:traces}
+  \footnotesize
+  \begin{tabular}{lcc}
+    \toprule
+    Configuration & HPC2N & PIK IPLEX \\
+    \midrule
+    Carbon-Min, persistence & 3.4 / 9.6 & 2.2 / 4.1 \\
+    Hourly, learned & 5.1 / 8.3 & 4.2 / 2.9 \\
+    Pausable, learned & 6.8 / 5.6 & 7.6 / 2.2 \\
+    Pausable, perfect forecast & 9.0 / 5.5 & 10.1 / 2.6 \\
+    Offline bound & 7.0 / 2.9 & 6.1 / 0.5 \\
+    Offline bound, pausing & 10.6 / 2.8 & 10.7 / 0.4 \\
+    \midrule
+    Time only (spatial set) & 5.9 / 5.9 & 6.6 / 2.0 \\
+    Region and time & 51.5 / 10.0 & 56.2 / 3.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_traces.pdf}
+  \caption{CO$_2$ saved relative to FIFO on the two real job logs, by region:
+  the best online policies against the offline bound with and without
+  pausing. Bars show the mean over four replay periods and error bars one
+  standard deviation.}
+  \label{fig:traces}
+\end{figure}
 
 \begin{figure*}[!t]
   \centering
@@ -545,13 +750,15 @@ temporal shifting viable for most deadlines, but the Germany CDF shows
 that carbon-aware scheduling can still lengthen the completion-time tail.
 Much of the delay cost of temporal shifting came from deferring for gains
 within forecast error: a 5\% start-now threshold removed 1.4 hours of mean
-start delay without lowering savings. Forecast quality mattered most where
+start delay without lowering savings on synthetic jobs, although on the
+longer real jobs it traded savings for fewer missed deadlines. Forecast quality mattered most where
 weather drives the grid, as in Great Britain and Germany.
 
 Spatial routing produced the largest emissions gain and a clear service
 cost. On the HPC2N replay, enabling spatial routing with pausing enabled
 in both configurations increased savings from 5.9\% to 51.5\% and
-deadline misses from 5.9\% to 10.0\%. Heavier transfers reduced
+deadline misses from 5.9\% to 10.0\%; on the less congested PIK replay it
+increased savings from 6.6\% to 56.2\% and misses from 2.0\% to 3.1\%. Heavier transfers reduced
 the synthetic spatial savings and raised missed deadlines. In the hardware
 swap, putting the faster profile in France improved both outcomes for
 carbon-aware routing, while earliest-finish routing still missed fewer
@@ -559,24 +766,68 @@ deadlines. These results support choosing the routing policy according to
 the workload's deadline tolerance and the cost of moving it.
 
 The simulator estimates operating emissions from average grid intensity and
-assumed active power. Marginal emissions and measured hardware power could
-change the results. The hardware multipliers apply across all jobs and
-represent sensitivity scenarios. The HPC evaluation uses one cluster trace
-with inferred deadlines and hourly runtime rounding. Generalizing requires
-more workload traces and measured job performance across hardware types.
+assumed active power. Shifting load changes which generators run, so the
+emissions it avoids are governed by marginal rather than average intensity,
+and average factors can misestimate avoided emissions~\cite{silerevans2012marginal}. Hourly marginal data for our regions
+were not openly available, so the savings reported here are changes in
+attributed average-intensity emissions, and marginal emissions and measured
+hardware power could change them. The hardware multipliers apply across all jobs and
+represent sensitivity scenarios. The HPC evaluation uses two cluster logs,
+both from scientific computing and both more than a decade old, with
+inferred deadlines and hourly runtime rounding. Cloud and machine-learning
+workloads may have different runtimes and flexibility, and generalizing
+requires such traces and measured job performance across hardware types.
 The weather-informed forecast uses a few representative sites per region
 and a generic turbine power curve rather than plant locations and
 capacities. Before March 2024 its weather inputs come from the latest
 forecast run, so we restrict its scheduling evaluation to March through
-December. The weather-informed forecast and the start-now rule were not
-evaluated on the 2023 holdout, the HPC2N replay, or spatial routing, and
-the 5\% threshold was chosen on 2024 data.
+December, and its 2023 holdout uses the latest run for every lead time.
+The spatial results assume that movable jobs are chosen at random; a
+real data-residency policy would pin particular workloads, which may
+differ from the average job.
 
 The transfer model assigns a scenario-wide delay. Future work could derive
 transfer times from input size, bandwidth, and contention among concurrent
 transfers, then measure the resulting effects on deadline misses and
 emissions. A live deployment could also measure checkpoint and transfer
 energy directly.
+
+\section{Recommendations for Evaluating Carbon-Aware Schedulers}
+\label{sec:recommendations}
+Each of the following choices changed our measured savings or service cost
+by an amount comparable to the differences between policies.
+\begin{enumerate}
+  \item \emph{Charge late and unfinished work.} Counting the emissions of
+    jobs that miss their deadline, instead of dropping them, more than
+    halved Carbon-Min's measured savings in our European regions
+    (Section~\ref{sec:method}). Late jobs should run and be charged.
+  \item \emph{Generate arrivals in local time.} Both job arrivals and
+    clean hours follow local daily patterns, and UTC arrivals misalign them.
+    In California, moving arrivals from UTC to local time lowered
+    Carbon-Min's savings from 14.4\% to 3.3\% under perfect foresight.
+  \item \emph{Use only information available at decision time.} Perfect
+    foresight should be reported as a reference, not as the result, and
+    forecasts built from external data, such as weather forecasts, should use
+    the forecast run that existed when the scheduler decided.
+  \item \emph{Report the service cost next to the savings.} Deadline misses,
+    mean delay, and the tail of completion time each changed in ways that
+    savings alone did not show; the start-now rule, for example, removed
+    1.4 hours of mean delay at no cost in savings on synthetic jobs, but
+    traded savings for deadlines on real ones.
+  \item \emph{Compare with an offline bound on the same jobs.} The bound
+    separates what a better forecast could gain from what a better policy
+    could gain, and shows when a mechanism such as preemption matters.
+  \item \emph{Hold out data and repeat on real jobs.} Tune on one year and
+    report another, and check synthetic findings on job logs: pausing was
+    marginal for synthetic jobs and worth several points for real ones.
+  \item \emph{Check that trace-derived assumptions transfer.} Using the
+    observed queue wait as slack gave the same savings as a stretch-based
+    deadline on the congested HPC2N cluster, and almost none on PIK, where
+    jobs rarely queued.
+  \item \emph{Pair comparisons and state what varies.} Comparing policies
+    on the same jobs and grid data removes most of the variance; intervals
+    should reflect week-to-week grid variation, not only workload seeds.
+\end{enumerate}
 
 \section{Conclusion}
 The most effective placement in our experiments depends on when and where
@@ -586,13 +837,22 @@ emissions makes it possible to judge whether the savings are worth the
 service cost for a given workload. Better forecasts and a simple threshold
 for deferral reduce that service cost: weather inputs make day-ahead
 forecasts useful on wind-heavy grids, and deferring only for clear forecast
-gains lowers delay and deadline misses with little or no loss in savings.
+gains lowers delay and deadline misses, at no cost in savings for short
+jobs and at a small, tunable cost for long ones.
+
+\section*{Artifact Availability}
+The simulator, the grid-carbon and weather inputs, every run behind the
+figures and tables, and a script that re-runs all experiments
+(\texttt{reproduce.py}) are available at
+\url{https://github.com/zharfanf/carbon-aware_scheduler}. The HPC2N and
+PIK IPLEX logs are downloaded from the Parallel Workloads Archive.
 
 % Confirm the attribution and add funding acknowledgments before submission.
 \section*{Acknowledgment}
 The HPC2N workload log was provided by Ake Sandgren, HPC2N, Ume\aa{}
 University. Michael Jack contributed the log to the Parallel Workloads
-Archive.
+Archive. The workload log from the PIK IPLEX was provided by Ciaron
+Linstead, Potsdam Institute for Climate Impact Research.
 
 \FloatBarrier
 \bibliographystyle{IEEEtran}

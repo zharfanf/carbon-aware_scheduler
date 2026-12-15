@@ -1,0 +1,3 @@
+experiment,zone,setting,x,series,policy,seeds,saving_pct,saving_pct_sd,miss_pct,miss_pct_sd,avg_delay_h,avg_delay_h_sd,moved_pct,moved_pct_sd,transfer_pct,transfer_pct_sd,paused_pct,paused_pct_sd
+trace_bound,DE,Best possible,7,Optimal,Optimal,4,5.771,1.498,0.48,0.722,2.198,0.656,0.0,0.0,0.0,0.0,0.0,0.0
+trace_bound,DE,"Best possible, pausing",8,Optimal,Optimal,4,9.144,1.807,0.375,0.533,0.906,0.204,0.0,0.0,0.0,0.0,0.0,0.0

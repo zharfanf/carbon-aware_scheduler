@@ -18,7 +18,10 @@ home region; flexible jobs may run anywhere, depending on the mode:
 Every mode re-plans each hour like the Hourly policy (see
 scheduler.hourly_carbon_min); with pausable=True, flexible jobs may also
 pause and resume as in the Pausable policy (home and both modes; a moved
-job stays in the region it moved to). A region takes in other regions' jobs only
+job stays in the region it moved to). With Config.movable < 1, only that
+share of the flexible jobs may move (chosen at random per seed); the rest
+are pinned to their home region, as data-residency rules can require, but
+still shift in time. A region takes in other regions' jobs only
 while it keeps `guest_reserve` cores free for its own urgent jobs. FIFO in
 each home region is the baseline.
 
@@ -34,6 +37,7 @@ many free cores, and their data scales with their cores. With traces, give
 each region a different trace_skip_days, or every region replays the same
 jobs.
 """
+import random
 from dataclasses import dataclass
 from math import ceil, isfinite
 
@@ -108,7 +112,8 @@ def multi_setup(cfgs, profiles=None, move_delay=0):
 
 def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
                cost=MOVE_COSTS["free"], pausable=False, remaining=None,
-               committed=None, running=(), overhead=PAUSE_OVERHEAD, variants=None):
+               committed=None, running=(), overhead=PAUSE_OVERHEAD, variants=None,
+               min_gain=0.0):
     """As scheduler._plan_hour, with a choice of region. Returns
     [(job, region, start)] to act on at hour t: jobs that run now in their
     home region (or the region they moved to), and jobs that move now to
@@ -119,7 +124,12 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
     except in "space" mode, which never waits): `remaining` holds their
     hours still to run, `committed` maps the jobs already moved to
     (region, first hour they can run there), and `running` the jobs that
-    ran in hour t - 1."""
+    ran in hour t - 1.
+
+    With min_gain > 0 (the start-now rule, "both" mode only), a job that
+    can run straight through from now where it is (home, or the region it
+    moved to) does so unless its best plan, in any region, is forecast to
+    be at least min_gain cleaner."""
     remaining = remaining or {}
     committed = committed or {}
 
@@ -133,7 +143,7 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
         if j["id"] in committed:
             r, avail = committed[j["id"]]
             return [(r, max(0, avail - t))]
-        if j["slack"] > urgent_slack and mode != "home":
+        if j["slack"] > urgent_slack and mode != "home" and not j.get("pinned"):
             return [(r, cost.delay if r != home else 0) for r in range(len(setups))]
         return [(home, 0)]
 
@@ -187,7 +197,7 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
     for j in on_time:
         w = width(j)
         home = j["region"]
-        flexible = j["slack"] > urgent_slack and mode != "home"
+        flexible = j["slack"] > urgent_slack and mode != "home" and not j.get("pinned")
         pause = pausable and j["slack"] > urgent_slack and mode in ("home", "both")
         moved = j["id"] in committed
         best = None
@@ -246,6 +256,15 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
                     key = (emissions(job, r, s), s)
                     if best is None or key < best[0]:
                         best = (key, r, list(range(s, s + rt)))
+        if min_gain and best is not None and mode == "both":
+            r0, avail = committed.get(j["id"], (home, t))
+            rt0 = left(j, r0)
+            if avail <= t and (best[1] != r0 or best[2] != list(range(rt0))) \
+                    and rt0 <= j["deadline"] - t and free(r0, 0, rt0, 0, w):
+                job0 = variants[r0][j["id"]] if variants is not None else j
+                e0 = job0["power"] * (cums[r0][rt0] - cums[r0][0])
+                if best[0][0] > (1 - min_gain) * e0:
+                    best = ((e0, 0), r0, list(range(rt0)))
         if best is None:
             leftover.append(j)
             continue
@@ -270,7 +289,7 @@ def _plan_hour(t, waiting, setups, timelines, mode, urgent_slack, guest_reserve,
 
 def hourly_multi(setups, cores, mode, urgent_slack=1, guest_reserve=GUEST_RESERVE,
                  cost=MOVE_COSTS["free"], pausable=False, overhead=PAUSE_OVERHEAD,
-                 profiles=None):
+                 profiles=None, min_gain=0.0):
     """Returns {job id: (region, [hours it ran], hour moved or None)} for all
     regions' jobs."""
     hours = setups[0].hours
@@ -292,7 +311,7 @@ def hourly_multi(setups, cores, mode, urgent_slack=1, guest_reserve=GUEST_RESERV
             raise RuntimeError("timeline too short")
         now = _plan_hour(t, waiting, setups, timelines, mode, urgent_slack,
                          guest_reserve, cost, pausable, remaining, committed,
-                         running, overhead, variants)
+                         running, overhead, variants, min_gain)
         running = set()
         for j, r, s in now:
             jid = j["id"]
@@ -343,12 +362,16 @@ def run_spatial(cfgs, modes=MODES, guest_reserve=GUEST_RESERVE,
     profiles = hardware or tuple(HardwareProfile(cfgs[0].cores) for _ in cfgs)
     setups = multi_setup(cfgs, profiles if hardware is not None or "earliest" in modes
                          else None, cost.delay)
+    pin = random.Random(f"movable-{cfgs[0].seed}")
     for r, s in enumerate(setups):
         for j in s.jobs:
             if width(j) > profiles[r].cores:
                 raise ValueError(f"job {j['id']} cannot fit in its home region {r}")
             j["region"] = r
             j["id"] = r * 10_000_000 + j["id"]
+            # Draw for every job, so a job pinned at one share stays pinned
+            # at every smaller share (nested subsets across settings).
+            j["pinned"] = pin.random() >= cfgs[0].movable
     cores, urgent = cfgs[0].cores, cfgs[0].urgent_slack
 
     def transfer(j, r, moved_at):
@@ -367,7 +390,8 @@ def run_spatial(cfgs, modes=MODES, guest_reserve=GUEST_RESERVE,
                                for k, v in fifo.items()})
     for mode in modes:
         placed[mode] = hourly_multi(setups, cores, mode, urgent, guest_reserve,
-                                    cost, pausable, profiles=hardware)
+                                    cost, pausable, profiles=hardware,
+                                    min_gain=cfgs[0].min_gain)
 
     scored = [j for s in setups for j in s.jobs if j["scored"]]
     out = {}

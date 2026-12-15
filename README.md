@@ -21,13 +21,13 @@ A simulator and scheduler that runs data-centre jobs when and where electricity 
 **Approach.** We simulate a 16-core cluster receiving 100 jobs a day of five types, from urgent web requests to ML training that can wait a day or two. Carbon intensity comes from real hourly data for Germany, France, Great Britain and California (plus Norway and Poland for spatial experiments). Schedulers decide on a *forecast* and are scored on what actually happened. We compare them with FIFO and with the *best possible* schedule, a linear program that knows the future.
 
 **Main findings** (full year 2024, 5 seeds; confirmed on 2023):
-- **A naive evaluation overstates savings by 1.6-2.5x.** Dropping missed jobs, UTC arrival times and a perfect forecast all inflate the result.
+- **A naive evaluation overstates savings by 1.7-2.5x.** Dropping missed jobs, UTC arrival times and a perfect forecast all inflate the result.
 - **With realistic evaluation, our improved scheduler saves 5-12% of emissions** against FIFO, and misses only 0.3-1.5% of deadlines. The starting design saved 3-11% and missed 2-7%. The improvements are a profile forecast, hour-by-hour re-planning, a learned forecast, and pause and resume.
 - **The best possible schedule saves 10-16% with no missed deadlines.** We reach about half of it in Germany and France and 80% in California. Most of the gap is forecast error.
-- **Moving jobs between regions saves far more than waiting:** 38% across Germany, France and Great Britain, and up to 49% between Poland and Norway, against 6-8% from time shifting alone. This holds after charging for sending the data.
+- **Moving jobs between regions saves far more than waiting:** 38% across Germany, France and Great Britain, and up to 49% between Poland and Norway, against 6-8% from time shifting alone. This holds after charging for sending the data. If only half the jobs may change region (e.g. data residency), it still saves 26%.
 - **Weather forecasts make the forecast much better where wind and sun drive the grid.** A day ahead they cut its error by a quarter in Germany and Great Britain and add 0.5 and 1.2 points of savings there. They do little in France (nuclear) and nothing in California.
-- **Waiting only for a clearly cleaner hour helps.** Starting now unless a later window is at least 5% cleaner keeps the CO2 saved, cuts the average delay by up to 2.3 hours and lowers missed deadlines; with pause and resume, misses fall to 0.0-0.9%.
-- **Real HPC jobs leave less room for time shifting** (best possible 5-8.5%), but pause and resume matters more for them, because they run for many hours.
+- **Waiting only for a clearly cleaner hour helps.** Starting now unless a later window is at least 5% cleaner keeps the CO2 saved, cuts the average delay by up to 2.3 hours and lowers missed deadlines; with pause and resume, misses fall to 0.0-0.9%. The 5% threshold, chosen on 2024, works as well on 2023. On long real HPC jobs it becomes a trade-off: 0.9 points less CO2 saved for 1 point fewer missed deadlines.
+- **Real HPC jobs leave less room for time shifting** (best possible 5-8.5%), but pause and resume matters more for them, because they run for many hours: it adds 2.5-7.0 points to the best possible. This holds on two logs, HPC2N (Sweden) and PIK IPLEX (Germany).
 
 All improvements are statistically significant (paired t-tests, Holm-corrected), though each adds under 1 point on its own.
 
@@ -48,16 +48,18 @@ All improvements are statistically significant (paired t-tests, Holm-corrected),
 | `evaluate.py` | Runs every experiment for the report and writes the tables and figures. |
 | `app.py` | Interactive Streamlit demo (section 7.6). |
 | `significance.py` | Paired significance tests between configurations. |
+| `extra_eval.py` | Block-bootstrap confidence intervals over weekly blocks, paired policy comparisons, monthly and per-job-type breakdowns (by Soliyana Shikur). |
+| `reproduce.py` | Re-runs every experiment behind the paper in order, skipping finished steps, then the tests of significance and the figures. |
 | `fetch_electricitymaps.py`, `fetch_uk_carbon.py` | Download hourly carbon intensity. |
 | `fetch_weather.py` | Downloads archived weather forecasts (wind, sun, temperature) from Open-Meteo for the weather forecast. |
-| `tests/` | 204 pytest tests. |
+| `tests/` | 210 pytest tests. |
 
 ### Data
 - Hourly carbon intensity for 2023 and 2024 in `data/`:
   - Electricity Maps: Germany (DE), France (FR), California (US-CAL-CISO), Norway (NO-NO1) and Poland (PL).
   - NESO: Great Britain.
 - Archived weather forecasts for each zone, 2023 and 2024, in `data/weather_*.csv` (Open-Meteo, see section 7.2).
-- The HPC2N cluster log from the Parallel Workloads Archive (downloaded into `data/traces/`, see section 7).
+- Two cluster logs from the Parallel Workloads Archive, HPC2N and PIK IPLEX (downloaded into `data/traces/`, see section 7.3).
 
 ### Results
 - `results/eval/` (2024) and `results/eval_2023/` (hold-out year) contain:
@@ -137,8 +139,8 @@ So we test three scenarios:
 The scheduler weighs the transfer cost against the carbon it saves.
 
 ### 3.6 Real job traces
-`traces.py` replays the HPC2N log, from a 240-processor cluster in Sweden, 2002-2006. Its days are mapped onto the carbon year, keeping each job's weekday and hour of day.
-- **Run times** are rounded up to whole hours, so we use 360 cores to offset the extra load.
+`traces.py` replays real cluster logs: HPC2N, a 240-processor cluster in Sweden (2002-2006), and PIK IPLEX, a 2,560-core climate-research cluster in Germany (2009-2012, replayed from Sep 1, 2009, after its ramp-up months). Their days are mapped onto the carbon year, keeping each job's weekday and hour of day.
+- **Run times** are rounded up to whole hours, so each cluster gets 1.5 times its real cores (360 and 3,840). Both then keep about a third of their cores busy.
 - **Cores:** each job uses as many cores as it had processors, at 0.1 kW per core.
 - **Deadlines:** logs do not record them, so a job may finish up to twice its run time after it arrives (at most 48 h). Alternatively, it gets the time it actually waited in the real queue.
 
@@ -175,7 +177,7 @@ Each column adds one change to the one before:
 With a perfect forecast, Hourly saves 7.7, 8.8, 13.2 and 12.1%, and Pausable 7.6, 8.4, 13.3 and 12.1%. Figures: `fig_pitfalls.png`, `fig_improve.png`, `fig_headline.png`, `fig_tradeoff.png`.
 
 **Findings**
-- **The naive evaluation overstated savings by 1.6-2.5x.** Counting missed jobs as 0 g and using UTC arrival times inflated savings. A midnight cutoff hid some savings, because evening jobs lost their slack.
+- **The naive evaluation overstated savings by 1.7-2.5x.** Counting missed jobs as 0 g and using UTC arrival times inflated savings. A midnight cutoff hid some savings, because evening jobs lost their slack.
 - **Hour-by-hour scheduling halves missed deadlines without reserved cores.** Because nothing is booked, an urgent arrival displaces a planned job. Reserving cores only hurts it: flexible jobs then wait until their last possible hour.
 - **Pause and resume helps deadlines, not carbon.** It leaves CO2 unchanged but cuts missed deadlines by about two thirds (Great Britain: 1.5% to 0.5%). Jobs here run only 1-3 hours, so splitting them gains little carbon, even for the best possible schedule.
 - **The best schedule misses no deadlines and saves 10-16%.** The improved scheduler reaches about half of that in Germany and France, two thirds in Great Britain and 80% in California. Most of the gap is forecasting: with a perfect forecast, Hourly gets within 1-3 points of the bound.
@@ -272,9 +274,27 @@ Better forecasts and pausing when jobs can move (Europe):
 | Perfect forecast | 9.2% / 1.8% | 38.6% / 2.6% |
 | Perfect, pausing | 9.1% / 0.7% | 38.8% / 3.1% |
 
+When only some jobs may move (Europe, profile forecast, `movable` experiment). The other flexible jobs are pinned to their home region, as data-residency or licensing rules would require. They can still wait and pause. "Jobs moved" is for region and time.
+
+| Share allowed to move | Region only | Region and time | Jobs moved |
+|---|---|---|---|
+| 0% (time only) | 5.8% / 2.0% | 5.8% / 2.0% | 0% |
+| 25% | 15.1% | 16.6% | 7.7% |
+| 50% | 22.9% | 25.6% | 14.7% |
+| 75% | 28.9% | 32.5% | 20.4% |
+| 100% | 32.7% / 1.3% | 37.6% / 2.5% | 25.0% |
+
+Missed deadlines stay at 1.0-1.3% for region only and 1.7-2.5% for region and time at every share.
+
+Start-now rule and weather forecast when moving (Europe, learned forecast, `spatial_extra` experiment):
+- **5% start-now rule, region and time:** +0.96 points of CO2 saved [0.91, 1.02], 0.70 points fewer missed deadlines [-0.78, -0.63], 0.5 h less delay.
+- **Weather forecast (from March 1):** +0.62 points for time only, but only +0.10 for region and time.
+
 Figures: `fig_spatial.png`, `fig_movecost.png`, `fig_spatial_improve.png`, `fig_spatial_history.png`.
 
 **Findings**
+- **Half the jobs give nearly two thirds of the gain.** If only half of the flexible jobs may change region, region and time still saves 25.6% (against 37.6% with all of them and 5.8% without moving). The gain grows more slowly than the share, because movable jobs compete for the clean region's spare cores. Missed deadlines do not rise.
+- **The start-now rule helps more when moving** (+0.96 points, against +0.17 in one region), while the weather forecast barely matters: once jobs can move, the choice of region outweighs the choice of hour.
 - **Moving saves far more than waiting.** Running flexible jobs where the grid is cleanest saves 32-41% with almost no delay (under 0.6 h on average). Combined with time shifting it saves 35-38%, against 6-8% from time shifting alone. The limit is the clean region's spare capacity (France).
 - **A hydro grid and a coal grid make moving even more valuable.** Adding Norway and Poland raises the saving from 38% to 46%, and Poland with Norway alone reaches 49%.
 - **Transfer costs reduce, but do not remove, the gain.**
@@ -308,6 +328,45 @@ Figures: `fig_trace.png`, `fig_trace_spatial.png`.
 - **Pausing matters for real jobs.** HPC jobs run for many hours, so the best possible gains 2.5-5.4 points from pausing (0.1 for synthetic jobs). Pausable beats Hourly by 1.7 points and cuts misses by 2.7 points, pausing 17-20% of the jobs. In California it beats even the best possible schedule without pausing.
 - **Moving between regions dominates here too**, saving 45-48%. Unlike with synthetic jobs, it raises missed deadlines by about 3 points, because the many-core jobs moved to France fill its spare cores.
 
+**How much the deadline assumption matters** (`trace_stretch`, HPC2N, Pausable with the learned forecast). Logs do not record deadlines, so each job must finish within a multiple of its run time; 2x is the default above.
+
+| Deadline | Germany | France | Great Britain | California | Mean |
+|---|---|---|---|---|---|
+| 1.5x run time | 2.6% / 10.7% | 2.0% / 9.9% | 4.1% / 9.9% | 5.0% / 9.7% | 3.4% / 10.0% |
+| 2x (default) | 5.6% / 6.1% | 3.6% / 5.2% | 7.2% / 5.4% | 10.8% / 5.6% | 6.8% / 5.6% |
+| 3x | 8.9% / 4.0% | 5.6% / 3.0% | 11.1% / 3.1% | 16.6% / 3.2% | 10.5% / 3.3% |
+| 4x | 10.0% / 3.0% | 6.5% / 1.9% | 12.8% / 2.1% | 18.3% / 2.5% | 11.9% / 2.4% |
+
+**Start-now rule and weather forecast on real jobs** (`trace_extra`, HPC2N, Pausable, learned forecast):
+
+| Zone | 0% (default) | 5% start-now rule | Weather forecast |
+|---|---|---|---|
+| Germany | 5.6% / 6.1% | 4.4% / 4.6% | 6.3% / 6.1% |
+| France | 3.6% / 5.2% | 2.5% / 4.0% | 3.9% / 5.8% |
+| Great Britain | 7.2% / 5.4% | 6.1% / 4.6% | 8.1% / 5.5% |
+| California | 10.8% / 5.6% | 10.6% / 5.0% | 10.8% / 5.6% |
+
+- **Savings scale with the assumed deadlines** (3.4% at 1.5x to 11.9% at 4x), so the 2x results are a reference point, not a prediction.
+- **The weather forecast helps real jobs too:** +0.49 points [0.26, 0.71] with no change in misses, or +0.46 [0.19, 0.74] without the first quarter, which has no archived day-ahead weather.
+- **The 5% start-now rule is a trade-off on real jobs.** It costs 0.93 points of CO2 [-1.23, -0.63] but cuts misses by 1.03 points and delay by 0.56 h. Real jobs run for many hours, so a 5% cleaner window is worth more in absolute terms than for short synthetic jobs. Treat the threshold as a knob between carbon and deadlines.
+- These two experiments were run on HPC2N only. The PIK runs were stopped: each PIK simulation takes hours, and HPC2N already answers the question.
+
+**Second log: PIK IPLEX** (`python evaluate.py --trace pik`, results in `results/eval_pik/`). The same experiments with 3,840 cores, about 600 jobs a day (standard deviations 0.3-3.8 points):
+
+| Zone | Carbon-Min, yesterday | Hourly, learned | Pausable, learned | Pausable, perfect | Best possible | Best possible, pausing |
+|---|---|---|---|---|---|---|
+| Germany | 1.9% / 4.4% | 4.1% / 3.2% | 6.4% / 2.2% | 8.7% / 2.9% | 5.8% / 0.5% | 9.1% / 0.4% |
+| France | 1.3% / 3.7% | 2.9% / 2.8% | 4.6% / 1.7% | 7.9% / 2.4% | 5.2% / 0.5% | 8.4% / 0.4% |
+| Great Britain | 1.7% / 3.8% | 5.3% / 3.2% | 9.0% / 1.9% | 12.5% / 2.4% | 8.2% / 0.5% | 13.0% / 0.4% |
+| California | 3.8% / 4.7% | 4.5% / 2.5% | 10.4% / 2.9% | 11.1% / 2.7% | 5.2% / 0.5% | 12.2% / 0.4% |
+
+Moving the jobs between Germany, France and Great Britain: time shifting alone saves 4.2% / 2.8% (6.6% / 2.0% with pausing); region and time saves 55.0% / 4.9% (56.2% / 3.1% with pausing), moving 13.5% of the jobs.
+
+- **The findings hold on a second log.** The order of the policies is the same. Pausing adds 2.5-7.0 points to the best possible across both logs (3.2-7.0 on PIK), and Pausable with the learned forecast beats the best possible without pausing in Germany, Great Britain and California (only California on HPC2N).
+- **Pausing matters even more on PIK.** Pausable beats Hourly by 3.4 points [2.3, 4.5], more than a perfect forecast adds (2.4 points).
+- **PIK misses far fewer deadlines** (2-3% for the online policies, 0.5% for the best possible), because it is less congested than HPC2N.
+- **"Slack = real wait" does not transfer.** PIK jobs waited little in the real queue, so with that slack Pausable saves only 0.6-1.7%. Results that use the real wait depend on how busy the original machine was.
+
 ### 4.6 Hold-out year (2023)
 
 All results were re-run on 2023, which the forecasts were not tuned on (`results/eval_2023/`). Values are given for DE / FR / GB / CA:
@@ -320,7 +379,10 @@ Every significant 2024 gain holds in 2023, with the same sign. Two small effects
 - Pausing costs 0.08-0.11 points of CO2, while still cutting misses by 1.3 points.
 - The profile forecast raises Carbon-Min's misses by 0.17 points.
 
-The start-now rule and the weather forecast were evaluated on 2024 only. For 2023, only the forecast error of the weather forecast is reported (section 4.2), since its day-ahead weather runs are not archived.
+**Start-now rule and weather forecast on 2023.** Both were added after the 2024 results, so 2023 also checks that they are not tuned to 2024:
+- **Start-now rule, 5% (Hourly):** saves 4.7 / 4.8 / 8.4 / 8.1% against 4.9 / 4.8 / 7.8 / 7.5% at 0%, and misses 1.1-2.7% instead of 1.7-3.4%. Pooled paired changes: CO2 saved +0.25 points [0.07, 0.43], misses -0.54 [-0.61, -0.48], start delay -1.46 h [-1.75, -1.18]. In 2024 they were +0.17, -0.43 and -1.43 h, so the 5% threshold chosen on 2024 holds on 2023.
+- **Weather forecast (Mar 1 to Dec 29, Hourly):** saves 6.0 / 6.4 / 9.2 / 7.6% against 5.6 / 6.0 / 8.1 / 7.6% with the learned forecast; perfect saves 7.5 / 8.6 / 10.8 / 7.9%. Pooled: +0.51 points [0.30, 0.72] (2024: +0.47), with misses +0.12 points [0.04, 0.20].
+- **Caveat:** for 2023 the weather archive holds only the latest forecast run, so the weather forecast there uses near-observed weather at every hour ahead. That makes the 2023 weather result optimistic: it confirms the direction of the gain, not its size.
 
 Figure: `fig_holdout.png`.
 
@@ -377,6 +439,10 @@ What the tests show:
 
 Per-zone results are in `results/eval/stats_tests.csv` and `results/eval_2023/stats_tests.csv`.
 
+**Block bootstrap** (`extra_eval.py`, by Soliyana Shikur; results in `results/extra_learned/`). The tests above vary only the workload seed, not the grid. Resampling whole weeks (2,000 resamples, seeds pooled within a week) also captures week-to-week changes in the grid:
+- Pausable with the learned forecast saves 4.3-6.3% in Germany, 4.7-6.4% in France, 9.1-11.5% in Great Britain and 10.8-13.0% in California (95% intervals). That is about +-1 point, ten times wider than the spread across seeds.
+- Paired differences stay narrow, because both policies see the same weeks. Pausing changes CO2 saved by -0.16 [-0.22, -0.10] in Germany, -0.10 [-0.20, -0.00] in France, +0.11 [-0.00, +0.23] in Great Britain and +0.10 [0.03, 0.17] in California, and cuts misses by 0.5-1.8 points everywhere. The near-zero pooled effect hides small effects of opposite sign.
+
 ---
 
 ## 5. Limitations
@@ -387,17 +453,18 @@ Per-zone results are in `results/eval/stats_tests.csv` and `results/eval_2023/st
   - the data sizes per job type;
   - the 6-minute resume cost;
   - power that is constant per job.
-- **Trace replay.** Rounding run times up to whole hours makes the real log busier than it was. Deadlines are invented, because logs do not record them. Only one log (HPC2N) has been tested.
+- **Trace replay.** Rounding run times up to whole hours makes the real logs busier than they were. Deadlines are invented, because logs do not record them. Both logs (HPC2N, PIK IPLEX) are from scientific clusters and more than a decade old; cloud or machine-learning workloads may behave differently.
+- **Which jobs may move.** In the `movable` experiment the pinned jobs are chosen at random. Real residency rules pin particular workloads (for example, large or sensitive data), which may change the result.
 - **The bound on busy clusters.** On the real log, the best possible schedule lets a job start as late as FIFO would when no on-time start exists. It is still a valid lower bound on emissions for that lateness, but it misses some deadlines (2.9%).
 - **Statistics.** Pooled tests treat zones as independent, although they share the same jobs. Trace results rest on only 4 quarters.
 - **Forecast inputs.** The weather forecast uses 4-5 points per zone and a generic turbine power curve, not the actual plant locations and capacities. Before March 2024 (and for all of 2023) its weather inputs come from the latest forecast run, which is closer to the observed weather than a real forecast. It has not been tried with real jobs or when moving jobs between regions.
-- **Start-now rule.** The 5% value was chosen on 2024 and has not been checked on 2023.
+- **Start-now rule.** The 5% value was chosen on 2024. It holds on 2023 (section 4.6), but has not been tried with real jobs or when moving jobs between regions.
 
 ---
 
 ## 6. Future work
 
-- Use the weather forecast and the start-now rule for real jobs and when moving jobs between regions, and check both on 2023.
+- Use the weather forecast and the start-now rule for real jobs and when moving jobs between regions.
 - Give job types different power draws (for example GPU-heavy ML jobs).
 - Model inter-region communication overhead using each job's input size and the bandwidth available on the link. Account for concurrent transfers, then measure how the resulting delays affect emissions savings and missed deadlines.
 - Use marginal carbon intensity where it is available.
@@ -410,7 +477,9 @@ Per-zone results are in `results/eval/stats_tests.csv` and `results/eval_2023/st
 ### 7.1 Setup
 ``pip install -r requirements.txt``
 
-This installs time zone data (needed on Windows), matplotlib for figures, scipy for the best-possible bound and pytest for the tests.
+This installs time zone data (needed on Windows), matplotlib for figures, scipy for the best-possible bound and pytest for the tests. `requirements-lock.txt` pins the exact versions used for the paper (Python 3.13).
+
+**Everything at once:** ``python reproduce.py`` runs every experiment behind the paper and report in order, then the significance tests and figures (about a day on 16 cores; `--workers 8` uses less memory, `--dry-run` lists the steps and which are done). Each step is skipped when its results exist, so it can be stopped and restarted. It downloads the PIK IPLEX log on first use; everything else is in `data/`. `CITATION.cff` gives the citation.
 
 ### 7.2 Carbon data
 **Electricity Maps** (DE, FR, US-CAL-CISO, NO-NO1, PL):
@@ -431,6 +500,12 @@ The loader reads the Standard Workload Format (SWF) used by the [Parallel Worklo
 
 ``curl -L -o data/traces/HPC2N-2002-2.2-cln.swf.gz https://www.cs.huji.ac.il/labs/parallel/workload/l_hpc2n/HPC2N-2002-2.2-cln.swf.gz``
 
+The second log is PIK IPLEX: a 2,560-core cluster at the Potsdam Institute for Climate Impact Research, April 2009 to July 2012, with 742,964 jobs (717,573 that ran). There is no cleaned version. It ramps up slowly (816 jobs in May 2009) and has a 23-day gap in January 2011, so the evaluation starts its replay on Sep 1, 2009 (`TRACES` in `evaluate.py`). Download it (10 MB):
+
+``curl -L -o data/traces/PIK-IPLEX-2009-1.swf.gz https://www.cs.huji.ac.il/labs/parallel/workload/l_pik_iplex/PIK-IPLEX-2009-1.swf.gz``
+
+Run its experiments with `python evaluate.py --trace pik --only trace trace_bound trace_spatial` (written to `results/eval_pik/`). They take several hours; the simulations need about 0.4 GB per worker and the best possible schedule several GB, so run the bound on one worker.
+
 How a log is replayed (`traces.py`):
 - **Dates.** Trace day k becomes simulated day k, starting on the same weekday. Each job keeps its local hour of day, moved to the carbon zone's time zone.
 - **Whole hours.** A job arrives in the hour it was submitted and runs for its run time rounded up, so a 3-minute job holds its processors for a full hour. Use more `--cores` than the real machine to offset this.
@@ -438,7 +513,7 @@ How a log is replayed (`traces.py`):
 - **Slack.** `--trace-slack stretch` (default) lets a job finish up to `--trace-stretch` (default 2) times its run time after it arrives, at most 48 h later. `--trace-slack wait` gives each job the time it actually waited in the queue.
 - **Bounds and moving between regions.** Trace jobs work in both versions of the best possible schedule and in `spatial.py`. A moved trace job sends 2 GB per core (assumed). When several regions replay the same log, give each a different `trace_skip_days` so they get different weeks.
 
-Other logs in the archive use the same format and should load the same way; only HPC2N has been tested.
+Other logs in the archive use the same format and should load the same way; HPC2N and PIK IPLEX have been tested.
 
 ### Regional hardware sensitivity
 
@@ -488,11 +563,15 @@ This runs every experiment over the four zones for the full year with 5 seeds. I
 | `movecost` | moving jobs in Europe with free, realistic and heavy transfer costs | `fig_movecost.png` |
 | `spatial_improve` | moving jobs in Europe with the profile, learned and perfect forecasts, with and without pause and resume | `fig_spatial_improve.png` |
 | `spatial_history` | moving jobs in Europe, profile forecast averaging 1 to 14 days | `fig_spatial_history.png` |
-| `trace` | real jobs (HPC2N log, 360 cores): the policies and forecasts of `improve`, and slack = the real queue wait | `fig_trace.png` |
+| `trace` | real jobs (HPC2N log, 360 cores; or `--trace pik`: PIK IPLEX, 3,840 cores, into `results/eval_pik`): the policies and forecasts of `improve`, and slack = the real queue wait | `fig_trace.png` |
 | `trace_bound` | the best possible schedule for the real jobs, with and without pausing | added to `fig_trace.png` |
 | `trace_spatial` | moving the real jobs between Germany, France and Great Britain (each replays a different week), with and without pausing | `fig_trace_spatial.png` |
 | `weather` | Hourly and Pausable with the learned and weather forecasts (and perfect, for reference), March 1 to Dec 29 | `fig_weather.png` |
 | `startnow` | the start-now rule: Hourly and Pausable (learned forecast) wait only for a window at least 0, 2, 5, 10 or 20% cleaner | `fig_startnow.png` |
+| `movable` | moving jobs in Europe when only 0, 25, 50, 75 or 100% of flexible jobs may change region (the rest are pinned, e.g. by data residency) | - |
+| `spatial_extra` | moving jobs in Europe with the start-now rule (5%), and with the weather forecast from March 1 | - |
+| `trace_stretch` | real jobs with deadlines at 1.5, 3 and 4 times their run time (2 is in `trace`), Pausable with the learned forecast | - |
+| `trace_extra` | real jobs with the start-now rule (5%) and the weather forecast, Pausable | - |
 | `stats` | no simulation: paired significance tests from the saved runs (also `python significance.py [folder]`) | `stats_tests.csv` |
 | `summary` | figures only: the whole story per zone, savings against misses, 2023 vs 2024 | `fig_headline.png`, `fig_tradeoff.png`, `fig_holdout.png` |
 | `timeline` | figure only: two days in California, when each policy runs jobs | `fig_timeline.png` |
@@ -555,20 +634,20 @@ python simulator.py 100 --cores 16 --carbon data/em_DE_2024_hourly.csv --day 202
 ``streamlit run app.py``
 
 This opens a browser page with three tabs:
-- **One region:** pick a zone, dates, workload (synthetic or the HPC2N log), forecast (including weather, if its files are downloaded), cores and the start-now rule. The tab shows:
+- **One region:** pick a zone, dates, workload (synthetic, or the HPC2N or PIK IPLEX log if downloaded), forecast (including weather, if its files are downloaded), cores and the start-now rule (which also applies to region-and-time moves in the second tab). The tab shows:
   - each policy's CO₂ saved and missed deadlines, and the best possible schedule;
   - when FIFO and a chosen policy run the work, against the carbon curve;
   - savings by job type;
   - a download of the per-job results.
-- **Move between regions:** choose a region set, the transfer cost and whether jobs may pause, and see time-only, region-only and region-and-time results next to each region's carbon curve.
-- **Report figures:** the full-year figures from `results/eval/`.
+- **Move between regions:** choose a region set, the transfer cost, whether jobs may pause and what share of flexible jobs may change region (the rest are pinned to their home region, as data-residency rules can require), and see time-only, region-only and region-and-time results next to each region's carbon curve.
+- **Report figures:** the full-year figures from `results/eval/` and `results/eval_pik/`.
 
-Runs of up to a week take a few seconds, and results are cached.
+Runs of up to a week take a few seconds (longer with the PIK log, about 600 jobs a day), and results are cached.
 
 ### 7.7 Tests
 ``python -m pytest``
 
-The 204 tests in `tests/` cover:
+The 210 tests in `tests/` cover:
 - **policies:** the cleanest window, deadlines, reserved cores, and never using more cores than exist;
 - **job generator:** fixed output for a fixed seed, and slack ranges;
 - **forecasts:** none looks at the future, and the profile is exact for a repeating day;
@@ -592,5 +671,6 @@ The 204 tests in `tests/` cover:
 - Thanathorn Sukprasert, Abel Souza, Noman Bashir, David Irwin and Prashant Shenoy. "On the Limitations of Carbon-Aware Temporal and Spatial Workload Shifting in the Cloud". *EuroSys 2024*.
 - Dror G. Feitelson, Dan Tsafrir and David Krakov. "Experience with using the Parallel Workloads Archive". *Journal of Parallel and Distributed Computing* 74(10), pp. 2967-2982, October 2014. [Archive](https://www.cs.huji.ac.il/labs/parallel/workload/)
 - The HPC2N workload log was graciously provided by Ake Sandgren (HPC2N, Umeå University); Michael Jack is credited with getting it to the archive. [Log page](https://www.cs.huji.ac.il/labs/parallel/workload/l_hpc2n/index.html)
+- The workload log from the PIK IPLEX was graciously provided by Ciaron Linstead (Potsdam Institute for Climate Impact Research). [Log page](https://www.cs.huji.ac.il/labs/parallel/workload/l_pik_iplex/index.html)
 - Carbon intensity data: [Electricity Maps](https://www.electricitymaps.com) and NESO's [Historic GB Generation Mix](https://www.neso.energy/data-portal/historic-generation-mix).
 - Weather forecasts: [Open-Meteo](https://open-meteo.com) Previous Runs API (archived forecasts, CC BY 4.0).
