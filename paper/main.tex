@@ -7,6 +7,8 @@
 \usepackage{graphicx}
 \usepackage{placeins}
 \usepackage{tikz}
+\usepackage{cuted}
+\usepackage{capt-of}
 \usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}{paper/figures/}}
@@ -21,6 +23,15 @@ Minneapolis, USA \\
 
 \begin{document}
 \maketitle
+
+% \setlength{\stripsep}{0pt}
+\begin{strip}
+  \includegraphics[width=\textwidth]{fig_daily_profile.pdf}
+  \captionof{figure}{Average grid carbon intensity by local hour in 2024. The solid
+  line shows the mean and the shaded band spans the 25th to 75th percentile
+  of observations at each hour. Vertical scales vary by region.}
+  \label{fig:daily-profile}
+\end{strip}
 
 \begin{abstract}
 Carbon-aware schedulers can lower modeled operating emissions by delaying
@@ -79,14 +90,14 @@ Fig.~\ref{fig:daily-profile} shows how hourly carbon intensity varies within
 and across the four main regions. Differences across local hours motivate
 temporal shifting, while differences across grids motivate spatial shifting.
 
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_daily_profile.pdf}
-  \caption{Average grid carbon intensity by local hour in 2024. The solid
-  line shows the mean and the shaded band spans the 25th to 75th percentile
-  of observations at each hour. Vertical scales vary by region.}
-  \label{fig:daily-profile}
-\end{figure*}
+% \begin{figure*}[!t]
+%   \centering
+%   \includegraphics[width=\textwidth]{fig_daily_profile.pdf}
+%   \caption{Average grid carbon intensity by local hour in 2024. The solid
+%   line shows the mean and the shaded band spans the 25th to 75th percentile
+%   of observations at each hour. Vertical scales vary by region.}
+%   \label{fig:daily-profile}
+% \end{figure*}
 
 \textbf{Hypothesis.} Under realistic evaluation conditions, online
 carbon-aware scheduling of deadline-constrained batch jobs saves far less
