@@ -2,6 +2,7 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{iea2025energyai}
 \citation{wiesner2021,sukprasert2024}
 \citation{wiesner2021,radovanovic2022,sukprasert2024,maji2022carboncast}
 \@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
@@ -21,78 +22,79 @@
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Average grid carbon intensity by local hour in 2024. The solid line shows the mean and the shaded band spans the 25th to 75th percentile of observations at each hour. Vertical scales vary by region.}}{2}{figure.1}\protected@file@percent }
 \newlabel{fig:daily-profile}{{1}{2}{Average grid carbon intensity by local hour in 2024. The solid line shows the mean and the shaded band spans the 25th to 75th percentile of observations at each hour. Vertical scales vary by region}{figure.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {III}System Model and Policies}{2}{section.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Jobs, capacity, and emissions}{2}{subsection.3.1}\protected@file@percent }
 \citation{electricitymaps,neso}
 \citation{openmeteo}
-\citation{feitelson2014}
-\citation{hpc2n}
-\citation{pikiplex}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Simulator data flow. The scheduler uses carbon forecasts to make placement decisions. Evaluation uses observed grid carbon for the selected execution and transfer times.}}{3}{figure.2}\protected@file@percent }
 \newlabel{fig:system}{{2}{3}{Simulator data flow. The scheduler uses carbon forecasts to make placement decisions. Evaluation uses observed grid carbon for the selected execution and transfer times}{figure.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}System Model and Policies}{3}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Jobs, capacity, and emissions}{3}{subsection.3.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Policies and forecasts}{3}{subsection.3.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {IV}Evaluation Methodology}{3}{section.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Workloads and data}{3}{subsection.4.1}\protected@file@percent }
+\citation{feitelson2014}
+\citation{hpc2n}
+\citation{pikiplex}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Metrics and hardware control}{4}{subsection.4.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Why the evaluation conditions matter}{4}{subsection.4.3}\protected@file@percent }
 \newlabel{sec:method}{{\mbox  {IV-C}}{4}{Why the evaluation conditions matter}{subsection.4.3}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {V}Results}{4}{section.5}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Forecast accuracy before scheduling}{4}{subsection.5.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Deadline slack and execution delay}{4}{subsection.5.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Temporal scheduling}{4}{subsection.5.3}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Rolling forecast accuracy on future carbon observations in 2024. The learned forecasts are refitted using observations available before each refit; the weather-informed variant also uses weather forecasts issued before the target hour. Lower normalized MAE is better.}}{5}{figure.3}\protected@file@percent }
 \newlabel{fig:forecast-accuracy}{{3}{5}{Rolling forecast accuracy on future carbon observations in 2024. The learned forecasts are refitted using observations available before each refit; the weather-informed variant also uses weather forecasts issued before the target hour. Lower normalized MAE is better}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Deadline slack and execution delay}{5}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Temporal scheduling}{5}{subsection.5.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Deferring only for clear gains}{5}{subsection.5.4}\protected@file@percent }
 \newlabel{sec:startnow}{{\mbox  {V-D}}{5}{Deferring only for clear gains}{subsection.5.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Ablation study}{5}{subsection.5.5}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Single-region synthetic results for forecast and scheduling variants in 2024. Error bars show standard deviations across five seeds.}}{6}{figure.4}\protected@file@percent }
 \newlabel{fig:temporal}{{4}{6}{Single-region synthetic results for forecast and scheduling variants in 2024. Error bars show standard deviations across five seeds}{figure.4}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Emissions saved relative to FIFO across the 2023 holdout and 2024 benchmark for four regions. Bars show the mean across five seeds.}}{6}{figure.5}\protected@file@percent }
 \newlabel{fig:holdout}{{5}{6}{Emissions saved relative to FIFO across the 2023 holdout and 2024 benchmark for four regions. Bars show the mean across five seeds}{figure.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Spatial scheduling and HPC replay}{6}{subsection.5.6}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Paired ablations in the 2024 synthetic workload. Changes are measured from the first configuration to the second. The first two metrics are in percentage points and start delay is in hours. Brackets show 95\% confidence intervals.}}{7}{table.1}\protected@file@percent }
-\newlabel{tab:ablation}{{I}{7}{Paired ablations in the 2024 synthetic workload. Changes are measured from the first configuration to the second. The first two metrics are in percentage points and start delay is in hours. Brackets show 95\% confidence intervals}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Ablation study}{6}{subsection.5.5}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Empirical CDF of arrival-to-completion latency in the Germany 2024 synthetic benchmark, pooled across five seeds. Hourly and Pausable use the learned forecast; the dotted line adds a 5\% start-now rule to Pausable. Each policy completes 181,500 jobs across the five runs.}}{7}{figure.6}\protected@file@percent }
 \newlabel{fig:latency-cdf}{{6}{7}{Empirical CDF of arrival-to-completion latency in the Germany 2024 synthetic benchmark, pooled across five seeds. Hourly and Pausable use the learned forecast; the dotted line adds a 5\% start-now rule to Pausable. Each policy completes 181,500 jobs across the five runs}{figure.6}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Start-now rule for Pausable with the learned forecast in 2024. A job is deferred only if a later window is forecast to be at least the given percentage cleaner than starting now. Error bars show standard deviations across five seeds.}}{7}{figure.7}\protected@file@percent }
 \newlabel{fig:startnow}{{7}{7}{Start-now rule for Pausable with the learned forecast in 2024. A job is deferred only if a later window is forecast to be at least the given percentage cleaner than starting now. Error bars show standard deviations across five seeds}{figure.7}{}}
-\citation{silerevans2012marginal}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Spatial scheduling and HPC replay}{7}{subsection.5.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Paired ablations in the 2024 synthetic workload. Changes are measured from the first configuration to the second. The first two metrics are in percentage points and start delay is in hours. Brackets show 95\% confidence intervals.}}{8}{table.1}\protected@file@percent }
+\newlabel{tab:ablation}{{I}{8}{Paired ablations in the 2024 synthetic workload. Changes are measured from the first configuration to the second. The first two metrics are in percentage points and start delay is in hours. Brackets show 95\% confidence intervals}{table.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Synthetic workload results with realistic transfer costs for temporal, spatial, and combined shifting. Error bars show standard deviations across five seeds.}}{8}{figure.8}\protected@file@percent }
+\newlabel{fig:spatial}{{8}{8}{Synthetic workload results with realistic transfer costs for temporal, spatial, and combined shifting. Error bars show standard deviations across five seeds}{figure.8}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-G}}Hardware placement}{8}{subsection.5.7}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Real-job replays: CO$_2$ saved relative to FIFO / deadlines missed (\%), averaged over four regions and four replay periods. The spatial rows use Germany, France, and Great Britain with pausing.}}{8}{table.2}\protected@file@percent }
-\newlabel{tab:traces}{{II}{8}{Real-job replays: CO$_2$ saved relative to FIFO / deadlines missed (\%), averaged over four regions and four replay periods. The spatial rows use Germany, France, and Great Britain with pausing}{table.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{8}{section.6}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Synthetic workload results with realistic transfer costs for temporal, spatial, and combined shifting. Error bars show standard deviations across five seeds.}}{9}{figure.8}\protected@file@percent }
-\newlabel{fig:spatial}{{8}{9}{Synthetic workload results with realistic transfer costs for temporal, spatial, and combined shifting. Error bars show standard deviations across five seeds}{figure.8}{}}
+\citation{silerevans2012marginal}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Real-job replays: CO$_2$ saved relative to FIFO / deadlines missed (\%), averaged over four regions and four replay periods. The spatial rows use Germany, France, and Great Britain with pausing.}}{9}{table.2}\protected@file@percent }
+\newlabel{tab:traces}{{II}{9}{Real-job replays: CO$_2$ saved relative to FIFO / deadlines missed (\%), averaged over four regions and four replay periods. The spatial rows use Germany, France, and Great Britain with pausing}{table.2}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces CO$_2$ saved relative to FIFO on the two real job logs, by region: the best online policies against the offline bound with and without pausing. Bars show the mean over four replay periods and error bars one standard deviation.}}{9}{figure.9}\protected@file@percent }
 \newlabel{fig:traces}{{9}{9}{CO$_2$ saved relative to FIFO on the two real job logs, by region: the best online policies against the offline bound with and without pausing. Bars show the mean over four replay periods and error bars one standard deviation}{figure.9}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Recommendations for Evaluating Carbon-Aware Schedulers}{9}{section.7}\protected@file@percent }
-\newlabel{sec:recommendations}{{VII}{9}{Recommendations for Evaluating Carbon-Aware Schedulers}{section.7}{}}
-\bibstyle{IEEEtran}
-\bibdata{references}
-\bibcite{wiesner2021}{1}
-\bibcite{sukprasert2024}{2}
-\bibcite{radovanovic2022}{3}
-\bibcite{maji2022carboncast}{4}
-\bibcite{james2019}{5}
-\bibcite{xu2025green}{6}
-\bibcite{schweisgut2025}{7}
-\bibcite{hanafy2023carbonscaler}{8}
-\bibcite{thiede2023carboncontainers}{9}
-\bibcite{souza2023ecovisor}{10}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{9}{section.6}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Temporal and joint spatial--temporal scheduling on the 2024 HPC2N replay in Germany, France, and Great Britain. Error bars show standard deviations across four replay periods.}}{10}{figure.10}\protected@file@percent }
 \newlabel{fig:trace-spatial}{{10}{10}{Temporal and joint spatial--temporal scheduling on the 2024 HPC2N replay in Germany, France, and Great Britain. Error bars show standard deviations across four replay periods}{figure.10}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Hardware sensitivity in Germany and France from January~2 through December~29, 2024. Bars show the mean across five synthetic seeds. Error bars show one standard deviation. Fast DE and Fast FR identify which region has the faster hardware.}}{10}{figure.11}\protected@file@percent }
 \newlabel{fig:hardware}{{11}{10}{Hardware sensitivity in Germany and France from January~2 through December~29, 2024. Bars show the mean across five synthetic seeds. Error bars show one standard deviation. Fast DE and Fast FR identify which region has the faster hardware}{figure.11}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Recommendations for Evaluating Carbon-Aware Schedulers}{10}{section.7}\protected@file@percent }
+\newlabel{sec:recommendations}{{VII}{10}{Recommendations for Evaluating Carbon-Aware Schedulers}{section.7}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VIII}Conclusion}{10}{section.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{References}{10}{section*.3}\protected@file@percent }
-\bibcite{hanafy2024gaia}{11}
-\bibcite{hanafy2025carbonflex}{12}
-\bibcite{acun2023carbonexplorer}{13}
-\bibcite{electricitymaps}{14}
-\bibcite{neso}{15}
-\bibcite{openmeteo}{16}
-\bibcite{feitelson2014}{17}
-\bibcite{hpc2n}{18}
-\bibcite{pikiplex}{19}
-\bibcite{silerevans2012marginal}{20}
+\bibstyle{IEEEtran}
+\bibdata{references}
+\bibcite{iea2025energyai}{1}
+\bibcite{wiesner2021}{2}
+\bibcite{sukprasert2024}{3}
+\bibcite{radovanovic2022}{4}
+\bibcite{maji2022carboncast}{5}
+\bibcite{james2019}{6}
+\bibcite{xu2025green}{7}
+\bibcite{schweisgut2025}{8}
+\bibcite{hanafy2023carbonscaler}{9}
+\bibcite{thiede2023carboncontainers}{10}
+\bibcite{souza2023ecovisor}{11}
+\bibcite{hanafy2024gaia}{12}
+\bibcite{hanafy2025carbonflex}{13}
+\bibcite{acun2023carbonexplorer}{14}
+\bibcite{electricitymaps}{15}
+\bibcite{neso}{16}
+\bibcite{openmeteo}{17}
+\bibcite{feitelson2014}{18}
+\bibcite{hpc2n}{19}
+\bibcite{pikiplex}{20}
+\bibcite{silerevans2012marginal}{21}
+\@writefile{toc}{\contentsline {section}{References}{11}{section*.3}\protected@file@percent }
 \gdef \@abspage@last{11}

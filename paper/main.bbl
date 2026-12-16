@@ -21,6 +21,12 @@
 \providecommand{\BIBdecl}{\relax}
 \BIBdecl
 
+\bibitem{iea2025energyai}
+\BIBentryALTinterwordspacing
+{International Energy Agency}, ``Energy and {AI},'' IEA, Paris, Tech. Rep.,
+  2025. [Online]. Available: \url{https://www.iea.org/reports/energy-and-ai}
+\BIBentrySTDinterwordspacing
+
 \bibitem{wiesner2021}
 P.~Wiesner, I.~Behnke, D.~Scheinert, K.~Gontarska, and L.~Thamsen, ``Let's wait
   awhile: How temporal workload shifting can reduce carbon emissions in the
