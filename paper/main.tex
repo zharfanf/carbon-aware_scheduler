@@ -7,6 +7,10 @@
 \usepackage{graphicx}
 \usepackage{placeins}
 \usepackage{tikz}
+\usepackage{float}
+\usepackage{cuted}
+% \usepackage{capt-of}
+% \usepackage{dblfloatfix}
 \usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}{paper/figures/}}
@@ -22,6 +26,17 @@ Minneapolis, USA \\
 
 \begin{document}
 \maketitle
+\begin{strip}
+    \vspace{-4em}
+    \setlength{\columnwidth}{\textwidth}
+    \begin{figure}[H]
+          \centering
+          \includegraphics[width=\textwidth]{fig_daily_profile.pdf}
+          \caption{Average grid carbon intensity by local hour in 2024. The solid line shows the mean and the shaded band spans the 25th to 75th percentile of observations at each hour. Vertical scales vary by region.}
+          \label{fig:daily-profile}
+    \end{figure}
+\end{strip}
+
 
 \begin{abstract}
 Carbon-aware schedulers can lower modeled operating emissions by delaying
@@ -47,6 +62,7 @@ carbon-aware scheduling, workload shifting, heterogeneous hardware,
 trace-driven simulation
 \end{IEEEkeywords}
 
+
 \section{Introduction}
 The carbon intensity of electricity varies across hours and grids. A scheduler
 can use this variation when workloads have enough slack to wait or can run in
@@ -64,15 +80,6 @@ electricity, but doing so leaves less time to absorb queueing or forecast error.
 Fig.~\ref{fig:daily-profile} shows how hourly carbon intensity varies within
 and across the four main regions. Differences across local hours motivate
 temporal shifting, while differences across grids motivate spatial shifting.
-
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_daily_profile.pdf}
-  \caption{Average grid carbon intensity by local hour in 2024. The solid
-  line shows the mean and the shaded band spans the 25th to 75th percentile
-  of observations at each hour. Vertical scales vary by region.}
-  \label{fig:daily-profile}
-\end{figure*}
 
 \textbf{Hypothesis.} For jobs with deadline slack, forecast-driven spatial
 and temporal shifting can lower modeled operating emissions relative to
@@ -203,6 +210,19 @@ and observed carbon intensity to score execution. An offline, perfect-informatio
 linear-programming relaxation provides an emissions reference under its
 lateness constraints.
 
+\begin{strip}
+% \vspace{-4em}
+    \setlength{\columnwidth}{\textwidth}
+    \begin{figure}[H]
+      \centering
+      \includegraphics[width=\textwidth]{fig_forecast_accuracy.pdf}
+      \caption{Rolling forecast accuracy on future carbon observations in
+      2024. The learned forecast is refitted using observations available
+      before each refit. Lower normalized MAE is better.}
+      \label{fig:forecast-accuracy}
+    \end{figure}
+\end{strip}
+
 \section{Evaluation Methodology}
 \subsection{Workloads and data}
 The synthetic benchmark assigns 100 jobs per day to each 16-core region.
@@ -257,15 +277,6 @@ Pausable scheduling experiments and retain persistence and profile
 baselines. Forecast MAE measures prediction quality. The subsequent
 scheduling experiments measure whether the forecasts help choose cleaner
 execution windows while meeting deadlines.
-
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_forecast_accuracy.pdf}
-  \caption{Rolling forecast accuracy on future carbon observations in
-  2024. The learned forecast is refitted using observations available
-  before each refit. Lower normalized MAE is better.}
-  \label{fig:forecast-accuracy}
-\end{figure*}
 
 \subsection{Deadline slack and execution delay}
 To isolate the effect of flexibility, we give all synthetic jobs the same
